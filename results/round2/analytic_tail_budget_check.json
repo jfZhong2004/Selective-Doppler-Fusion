@@ -1,0 +1,65 @@
+[
+  {
+    "D_deg": 3,
+    "clip_sigma": 2,
+    "analytic_clip_moment": 4.553388941428912e-07,
+    "R_sq": 0.21596386605275222,
+    "bound_valid": true
+  },
+  {
+    "D_deg": 3,
+    "clip_sigma": 4,
+    "analytic_clip_moment": 8.976628451070741e-22,
+    "R_sq": 6.69151128824427e-05,
+    "bound_valid": true
+  },
+  {
+    "D_deg": 3,
+    "clip_sigma": 6,
+    "analytic_clip_moment": 2.066156007727837e-45,
+    "R_sq": 9.001307925664127e-10,
+    "bound_valid": true
+  },
+  {
+    "D_deg": 15,
+    "clip_sigma": 2,
+    "analytic_clip_moment": 7.53456074303506e-07,
+    "R_sq": 0.21596386605275222,
+    "bound_valid": true
+  },
+  {
+    "D_deg": 15,
+    "clip_sigma": 4,
+    "analytic_clip_moment": 8.424419954099741e-21,
+    "R_sq": 6.69151128824427e-05,
+    "bound_valid": true
+  },
+  {
+    "D_deg": 15,
+    "clip_sigma": 6,
+    "analytic_clip_moment": 6.2608665251591415e-43,
+    "R_sq": 9.001307925664127e-10,
+    "bound_valid": true
+  },
+  {
+    "D_deg": 60,
+    "clip_sigma": 2,
+    "analytic_clip_moment": 0.00023947596251027272,
+    "R_sq": 0.21596386605275222,
+    "bound_valid": true
+  },
+  {
+    "D_deg": 60,
+    "clip_sigma": 4,
+    "analytic_clip_moment": 8.496671764609436e-12,
+    "R_sq": 6.69151128824427e-05,
+    "bound_valid": true
+  },
+  {
+    "D_deg": 60,
+    "clip_sigma": 6,
+    "analytic_clip_moment": 2.0595519436903283e-23,
+    "R_sq": 9.001307925664127e-10,
+    "bound_valid": true
+  }
+]

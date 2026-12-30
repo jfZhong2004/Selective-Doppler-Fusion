@@ -1,0 +1,38 @@
+{
+  "source": "gate_conditional_diagnostic and cases (same prespecified draws; no resampling)",
+  "note": "Analytical comparison uses the monotone conditional survival root; finite-precision SciPy numerical value, not additional Monte Carlo/proof.",
+  "cases": [
+    {
+      "span_deg": 0.0,
+      "exact_conditional_coverage": 0.9000000000000001,
+      "critical_T": 32.329202690761946,
+      "empirical_coverage": 0.905,
+      "root_classification_disagreements": 0,
+      "binomial_lower_tail": 0.6546968043385315
+    },
+    {
+      "span_deg": 2.0,
+      "exact_conditional_coverage": 0.9003257560161805,
+      "critical_T": 33.45023549328204,
+      "empirical_coverage": 0.8975,
+      "root_classification_disagreements": 0,
+      "binomial_lower_tail": 0.44938019641957816
+    },
+    {
+      "span_deg": 5.0,
+      "exact_conditional_coverage": 0.9011830324630797,
+      "critical_T": 37.39451548529703,
+      "empirical_coverage": 0.9125,
+      "root_classification_disagreements": 0,
+      "binomial_lower_tail": 0.7984097720365424
+    },
+    {
+      "span_deg": 10.0,
+      "exact_conditional_coverage": 0.9039342289964715,
+      "critical_T": 61.4772440827207,
+      "empirical_coverage": 0.86,
+      "root_classification_disagreements": 0,
+      "binomial_lower_tail": 0.002925282241689527
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "frames": 339,
+  "elapsed_seconds": 209.38234569999986,
+  "settings": {
+    "stride": 4,
+    "voxel": 0.25,
+    "cluster_eps": 0.65,
+    "cluster_min": 6,
+    "association_gate": 2.0,
+    "appearance_weight": 0.7,
+    "max_gap": 3,
+    "lidar_sigma": 0.25,
+    "lidar_mapping": [
+      "LidarInnoRight",
+      "LidarInnoLeft",
+      "LidarInnoFront"
+    ]
+  },
+  "gnss_frames": 247,
+  "camera_supported_clusters": 14205,
+  "mapping_status": "projection-inspected; acquisition metadata unavailable",
+  "modes": {
+    "L": {
+      "camera_comparisons": 0,
+      "camera_assignment_changes": 0,
+      "radar_updates": 0,
+      "births": 1640
+    },
+    "LR": {
+      "camera_comparisons": 0,
+      "camera_assignment_changes": 0,
+      "radar_updates": 6582,
+      "births": 1634
+    },
+    "LRC": {
+      "camera_comparisons": 413388,
+      "camera_assignment_changes": 52,
+      "radar_updates": 6580,
+      "births": 1637
+    }
+  }
+}

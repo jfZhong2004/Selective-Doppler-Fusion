@@ -1,0 +1,48 @@
+{
+  "seeds": [
+    20261226,
+    20261227
+  ],
+  "contamination": 0.05,
+  "modes": [
+    "T3b_full",
+    "T3b_rad",
+    "C2_cl"
+  ],
+  "source": "smurf",
+  "frames": 1296,
+  "unchanged_parameters": {
+    "seed": 20261225,
+    "margin": 0.2,
+    "ekf": {
+      "P": [
+        1.0,
+        1.0,
+        500.0,
+        500.0
+      ],
+      "Q": [
+        0.04,
+        0.04,
+        0.2,
+        0.2
+      ],
+      "R": [
+        0.04,
+        0.04
+      ]
+    },
+    "fusion": {
+      "r_dop": 0.1,
+      "s_deg": 0.7,
+      "tau": 1.5,
+      "ell": 0.005,
+      "alpha": 0.05,
+      "delta": 0.1,
+      "k_sigma": 2.0,
+      "k_max": 4.0,
+      "min_vel_var": 0.05
+    }
+  },
+  "changes": "Only seed overridden via a local harness; changes both artificial split and contamination RNG, not only contamination. No tuning; all results retained. Original config hash in infer manifest is not the effective config hash; see effective_config.json."
+}

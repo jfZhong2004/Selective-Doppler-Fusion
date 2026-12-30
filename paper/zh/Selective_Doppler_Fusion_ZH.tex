@@ -1,0 +1,1206 @@
+\documentclass[journal,nofonttune]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{amsfonts}
+\usepackage{booktabs,multirow,tabularx,array}
+\usepackage{graphicx}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{cite}
+\usepackage{balance}
+\usepackage{placeins}
+\usepackage{stfloats}
+\usepackage[no-math]{fontspec}
+\usepackage{xeCJK}
+\setmainfont[SmallCapsFont=TeX Gyre Termes]{TeX Gyre Termes}
+\setCJKmainfont[BoldFont=FandolSong-Bold,ItalicFont=FandolKai-Regular,SmallCapsFont=FandolSong-Regular]{FandolSong-Regular}
+\setCJKsansfont[BoldFont=FandolHei-Bold]{FandolHei-Regular}
+\setCJKmonofont{FandolFang-Regular}
+\XeTeXlinebreaklocale "zh"
+\XeTeXlinebreakskip = 0pt plus 1pt
+\usepackage[hidelinks]{hyperref}
+
+% Inline normal-type table captions matching journal layout convention.
+\makeatletter
+\newcommand{\TACtablecaption}[2]{%
+  \par\begingroup\normalfont\small
+  \setbox\@tempboxa\hbox{#1：#2}%
+  \ifdim\wd\@tempboxa>\linewidth
+    \noindent #1：#2\par
+  \else
+    \centerline{\box\@tempboxa}%
+  \fi
+  \endgroup\vskip 6pt}
+\AddToHook{env/table/begin}{\let\@makecaption\TACtablecaption}
+\AddToHook{env/table*/begin}{\let\@makecaption\TACtablecaption}
+\renewcommand{\IEEEkeywordsname}{关键词}
+\renewcommand{\tablename}{表}
+\renewcommand{\figurename}{图}
+\renewcommand{\refname}{参考文献}
+\renewcommand{\proofname}{证明}
+\renewcommand{\appendixname}{附录}
+\floatname{algorithm}{算法}
+\algrenewcommand\algorithmicrequire{\textbf{输入：}}
+\makeatother
+
+\newtheorem{theorem}{定理}
+\newtheorem{proposition}{命题}
+\newtheorem{lemma}{引理}
+\newtheorem{assumption}{假设}
+\newtheorem{definition}{定义}
+\newtheorem{remark}{注}
+
+\setlength{\emergencystretch}{2em}
+
+\begin{document}
+
+\title{\LARGE\bf 选择性双通道多普勒速度融合：\\
+条件矩阵风险证书、二阶锥增益设计与真实数据评估}
+
+\author{信息融合课程项目%
+\thanks{《信息融合》课程项目技术报告，不含外部机构或基金署名声明。}}
+
+\maketitle
+
+\begin{abstract}
+单扫 4D 毫米波雷达虽可直接测量方位角与径向多普勒速度，但在二维目标速度融合中长期面临三项相互耦合的瓶颈：窄张角引起的横向病态、复用含噪测角做几何筛选带来的选择后偏差，以及多径与微多普勒诱发的极端离群值。为此，本文提出选择性双通道多普勒速度融合框架，以“保持先验速度不变”为安全基准，将共轭高斯随机拆分几何认证、三角矩去偏的均值/中心化差分双通道新息、围绕先验预测的有界区间截断与二阶锥凸增益优化有机结合。在单步条件风险模型下，本文建立了三类显式有限样本理论保证：允许离群污染与先验及测速噪声任意相关的 Loewner 矩阵风险转移证书；严格等价于标准二阶锥规划（SOCP）且最优增益向量唯一的最弱方向改善下界设计，附正改善斜率充要判据；以及覆盖零更新与闭式径向回退的选后全局风险概率界。在 View-of-Delft 公开基准数据集的干净及离群污染工况下，所提方法相对未修改的 MCTrack 宿主显著降低了速度估计误差，并在多种对比方法与随机复现中保持最优的不确定度校准与稳定性，同时如实呈现出与局部点估计导向基线之间的精度—校准权衡；实采多模态车载实验进一步验证了该模块在异构跟踪管线中的协同运行能力。
+\end{abstract}
+
+\begin{IEEEkeywords}
+4D 毫米波雷达，多普勒速度估计，选择后推断，二阶锥规划，多目标跟踪。
+\end{IEEEkeywords}
+
+\section{引言}
+\label{sec:intro}
+
+\subsection{任务背景与系统总览}
+
+在城市道路三维多目标跟踪中，相机提供丰富的二维纹理外观，激光雷达（LiDAR）提供精确的三维空间轮廓与簇中心，而 4D 毫米波雷达的独特价值在于单次扫描即可直接测量反射点的\emph{瞬时径向多普勒速度}~\cite{kellner2013,vod}。由于每个反射点仅能观测目标二维速度在传感器至该点视线（LOS）方向上的标量投影，要从单帧多普勒回波改善完整二维水平速度（沿平均视线的径向分量与垂直于平均视线的横向分量），必须依赖同一刚体目标上多点之间的方位角差异。
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{pipeline_zh.pdf}
+  \caption{异构多传感器跟踪管线与本文核心创新模块的双层结构图。上层展示各传感器的真实工程先后顺序与旁路分工：相机重投影 HSV 外观仅服务于数据关联，LiDAR 更新位置并提供速度先验与空间包围框，仅目标框内的单扫 4D 雷达方位角与径向多普勒进入速度融合模块。下层放大单步选择性双通道多普勒速度更新框架，突出共轭高斯拆分、均值/差分双通道几何直觉、二阶锥凸增益选择（定理\ref{thm:transfer}--\ref{thm:socp}）及虚线统一回退路径（定理\ref{thm:global}）。}
+  \label{fig:pipeline}
+\end{figure*}
+
+图\ref{fig:pipeline}展示了本文估计器在完整多传感器跟踪闭环中的位置。上层管线经外参标定、时间门限配对与因果自车运动补偿后各司其职：相机图像仅经三维激光点重投影提取外观特征以辅助匈牙利数据关联；上一帧轨迹先执行常速（CV）预测，与几何点簇匹配后执行位置卡尔曼滤波（KF）更新并输出二维速度先验均值与不确定度矩阵；随后目标框内的单扫 4D 雷达方位角与径向多普勒进入速度融合模块，修正速度并耦合回写至鸟瞰图（BEV）轨迹输出。
+
+全文始终明确区分两层分析边界：图\ref{fig:pipeline}下层的\emph{单步条件风险理论}（定理\ref{thm:transfer}--\ref{thm:global}）严格刻画“给定本帧速度先验与固定反射几何，融合单帧雷达多普勒回波”这一估计子问题；上层连续多帧跟踪中将正定代理协方差回写至下一帧预测，属于工程滤波近似，不自动继承单步条件风险不等式作为多步闭环保证。
+
+\subsection{基线更新的三项物理与统计瓶颈}
+
+给定二维速度先验与关联雷达回波，直接将实测视线视作精确几何矩阵并执行二维线性最小二乘或高斯卡尔曼更新，会在实车场景中遭遇三项相互耦合的瓶颈：
+\begin{enumerate}
+  \item \emph{窄张角横向病态}：中远距车辆在单雷达视野中通常仅张开数度，各点视线近似平行。径向速度可观测性强，而横向速度依赖微弱的点间角差；矩阵求逆会将微小的测角或测速抖动放大为剧烈的横向跳变。
+  \item \emph{角宽门控选择后偏差}：先按实测方位角离散度挑帧、再复用同一批角度反演速度的启发式策略，会因测角噪声偶发将完全共线目标（真实横向可观测性为零）抖散过门控，把纯噪声当成真实几何张角并系统性捏造虚假的横向信息。
+  \item \emph{极端离群值与有偏截断}：多径反射与车轮微多普勒常注入偏离车速数十米每秒的异常值，使未截断线性滤波器发散。围绕先验预测做区间截断（类似 Huber 截断~\cite{huber}）能锁死坏点杠杆，但会同时削去正常分布尾部、破坏无偏性并将截断偏差与先验误差耦合。
+\end{enumerate}
+
+\subsection{主要贡献与全文组织}
+
+本文以“保持先验速度不变”为安全基准，构造在可观测证据充足时于平面\emph{所有方向一致缩减均方误差}、证据不足时平滑退化为安全回退的单步融合框架，主要贡献如下：
+\begin{enumerate}
+  \item \emph{选择性双通道风险框架}：将共轭高斯拆分~\cite{rasines,fission}、三角去偏均值/差分新息~\cite{aoa}、$2\times2$ 半正定（PSD）交叉耦合核与两笔截尾/污染预算~\cite{huber}结合，建立允许任意离群相关结构的 Loewner 矩阵风险转移证书（定理~\ref{thm:transfer}），区别于标准 KF、迭代 Huber IRLS 与独立选择后拆分。
+  \item \emph{精确 SOCP 增益设计与统一全局保证（定理\ref{thm:socp}--\ref{thm:global}）}：证明最弱方向保底改善最大化严格等价于标准 SOCP 且最优增益向量唯一，导出正改善斜率充要判据，并证明零更新与闭式径向回退下的选择后全局风险概率界。
+  \item \emph{实测增益与受控诊断验证}：在 VoD 八方法共同样本上，Full 相对未修改 MCTrack 宿主将速度 RMSE 降低 12.89\%（干净，$N=1,947$）、11.38\%（1\%，$N=1,934$）与 6.30\%（5\%，$N=1,866$），并在三组污染率下均取得八种测试方法中最低的合并二维高斯 NLL（2.263742、2.268902、2.299458）。在 5\% 污染三种子队列（$N=1,952$）中，Full 保持 0.832--0.838~m/s 的稳定 RMSE 及每组最低 NLL（Huber IRLS 为 0.810--1.301~m/s）；在干净原种子激活子集（449 条）上横向 RMSE 为 0.328 对比 Radial 的 0.348~m/s（描述性）。受控正预算实验（干净截尾与有界外部污染）展示了非退化的条件风险下降，339 帧 SJTU 四模态实验验证了异构管线协同运行。
+\end{enumerate}
+
+第\ref{sec:prelim}节综述相关文献并约定预备记号；第\ref{sec:problem}节建立单扫观测模型、几何夹逼与风险目标；第\ref{sec:method}节构造高斯拆分认证、双通道去偏新息与先验截断；第\ref{sec:certificates}节证明条件矩阵风险转移证书与调和下界；第\ref{sec:optimization}节推导 SOCP 等价性、斜率判据、全局回退界及算法\ref{alg:update}；第\ref{sec:experiments}--\ref{sec:conclusion}节为实验分析与结论；完整分步证明、边界说明与符号总表见附录\ref{app:notation}--\ref{app:boundary}。
+
+\section{相关工作与数学预备知识}
+\label{sec:prelim}
+
+\subsection{相关工作}
+
+\emph{多普勒雷达几何与三维多目标跟踪。}瞬时径向多普勒回归是单雷达与多雷达自车运动估计的基础~\cite{kellner2013,kellner2014}。View-of-Delft（VoD）数据集提供城市交通场景同步 4D 成像雷达、LiDAR、相机图像与三维轨迹标注~\cite{vod}。宿主方面，MCTrack 提供模块化纯 CPU 实时三维多目标跟踪框架~\cite{mc}；Liu 等人~\cite{radar}系统评测了车载 4D 雷达在线三维跟踪流程并公开了预计算的 SMURF 三维检测框~\cite{smurf}与标准评测代码。在所有对比模式中固定同一套公开检测框、宿主关联逻辑与单扫雷达点云，可将差异精确归因于速度更新环节。对于含噪单位视线收缩问题，方位角定位（AOA）研究推导了乘性与减项三角矩去偏估计量~\cite{aoa}；本文进一步分析去偏双通道统计量在数据依赖门控、共享先验误差与有界多普勒截断下的有限样本矩阵风险。
+
+\emph{与现有工作的精确定位。}标准多普勒 KF 假定视线角度精确且观测零均值无污染，易受横向角噪放大与极端离群影响。八步 Huber IRLS 凭逐点自适应重加权在点估计 RMSE 上表现优异，但缺乏有限样本条件矩阵风险界与选择感知几何认证。独立随机拆分~\cite{rasines,fission}仅解耦筛选与推断，未刻画双通道雷达可观测性、三角矩去偏~\cite{aoa}或有界区间截断。本文的具体贡献在于显式假设下将上述构件耦合为单步条件 MSE 矩阵风险证书，不对各独立工具本身作首创性宣称。
+
+\emph{选择后推断、稳健截断与二阶锥优化。}将同一带噪观测同时用于筛选与估计会畸变条件分布。随机拆分与数据裂变通过注入已知辅助噪声，将单次观测分离为独立的筛选视图与推断视图~\cite{rasines,fission}；本文利用共轭高斯拆分隔离角宽门控与速度反演，并借由非中心卡方分布族的单调似然比性质~\cite{lehmann2005}（附录~\ref{app:selection}给出自包含泊松混合证明）反演截断分布以给出最弱几何特征值置信下界。在抗离群方面，Huber M 估计通过有界得分函数限制异常点影响~\cite{huber}；本文在条件二阶矩预算中显式合算正常截尾损耗与框内受污染偏移。最后，标准与旋转二阶锥建模工具~\cite{lobo1998,alizadeh2003,mosek}将加权调和几何收益与复合噪声上图转化为严格凸规划并保障最优增益唯一。
+
+\subsection{记号约定、Loewner 矩阵序与旋转二阶锥}
+
+全文向量均为列向量，$I_2\in\mathbb R^{2\times2}$ 与 $I_n\in\mathbb R^{n\times n}$ 为单位阵，$\mathbf1=(1,\dots,1)^T\in\mathbb R^n$ 为全一向量。对向量 $x$，记 $\|x\|=(x^Tx)^{1/2}$ 为欧氏范数；对矩阵 $M$，记 $\|M\|=\sup_{\|x\|=1}\|Mx\|$ 为谱范数，$\|M\|_F=(\operatorname{tr}(M^TM))^{1/2}$ 为 Frobenius 范数，满足 $\|Mx\|\le\|M\|\|x\|\le\|M\|_F\|x\|$。对实数 $u\in\mathbb R$，记 $(u)_+=\max(u,0)$ 与 $\operatorname{clip}(u,-k,k)=\min(\max(u,-k),k)$（$k>0$）。
+
+对按反射点索引的 $n\ge2$ 个同维对象 $\{x_1,\dots,x_n\}$，顶标横线表示样本均值 $\bar x=\frac{1}{n}\sum_{i=1}^n x_i$。定义均值投影阵 $J_m$ 与中心化投影阵 $H$：
+\[
+J_m=\frac{\mathbf1\mathbf1^T}{n}\in\mathbb R^{n\times n},\qquad
+H=I_n-J_m=I_n-\frac{\mathbf1\mathbf1^T}{n}\in\mathbb R^{n\times n}.
+\]
+对任意 $x\in\mathbb R^n$，$J_mx=\bar x\mathbf1$ 提取公共均值，$Hx=(x_1-\bar x,\dots,x_n-\bar x)^T$ 提取去均值差分。二者均为对称幂等正交投影阵（$J_m^2=J_m,H^2=H$），满足 $H\mathbf1=0$、$J_mH=0$ 及 $\operatorname{rank}(H)=\operatorname{tr}(H)=n-1$。
+
+对实对称矩阵 $X,Y\in\mathbb R^{2\times2}$，$\lambda_{\min}(X),\lambda_{\max}(X)$ 分别为最小、最大特征值。Loewner 序 $X\preceq Y$（或 $Y\succeq X$）表示 $Y-X$ 半正定，即 $\forall q\in\mathbb R^2,\;q^TXq\le q^TYq$；严格正定记为 $X\succ0$。合同变换保序（$X\preceq Y\implies MXM^T\preceq MYM^T$），且 $X\preceq Y\implies\operatorname{tr}(X)\le\operatorname{tr}(Y)$，但反之迹变小不保证 $X\preceq Y$。对 $u_{\rm c},v_{\rm c}\ge0$ 与 $\zeta_{\rm c}\in\mathbb R$，双曲不等式 $u_{\rm c}v_{\rm c}\ge\zeta_{\rm c}^2$ 在包含零边界的全部定义域上严格等价于旋转二阶锥约束~\cite{lobo1998,alizadeh2003,mosek}：
+\[
+\left\|\begin{pmatrix}2\zeta_{\rm c}\\ u_{\rm c}-v_{\rm c}\end{pmatrix}\right\|\le u_{\rm c}+v_{\rm c},\qquad u_{\rm c}\ge0,\quad v_{\rm c}\ge0.
+\]
+
+\section{单扫观测模型、视线几何与风险目标}
+\label{sec:problem}
+
+本节建立单扫 4D 雷达物理观测方程，刻画多点视线几何的各向异性并定义全方向一致风险缩减目标。所有符号在首次登场处就地定义，附录\ref{app:notation}提供完整速查总表。
+
+\subsection{观测模型与基础分布假设}
+
+考虑平面作刚体平移的目标车辆，未知真实水平速度为 $v\in\mathbb R^2$（m/s）。宿主跟踪器提供二维速度先验均值 $m\in\mathbb R^2$，先验误差 $e=v-m\in\mathbb R^2$，误差二阶矩矩阵 $P=\mathbb E[ee^T]\in\mathbb R^{2\times2}$（$P\succ0$）。记
+\begin{align*}
+p_0&=\lambda_{\min}(P)>0,\qquad p=\lambda_{\max}(P)\ge p_0,\\
+T_P&=\operatorname{tr}(P^2)=p_0^2+p^2.
+\end{align*}
+设本帧单扫关联回波点数为 $n\ge2$（单点 $n=1$ 采用单通道径向更新，见附录\ref{app:boundary}）。第 $i\in\{1,\dots,n\}$ 个反射点的未知真实方位角为 $\theta_i\in\mathbb R$（rad），$\theta=(\theta_1,\dots,\theta_n)^T\in\mathbb R^n$。定义单位视线映射 $u(\vartheta)=(\cos\vartheta,\sin\vartheta)^T\in\mathbb R^2$，令 $u_i=u(\theta_i)$（$\|u_i\|=1$），按行组成 $U=[u_1,\dots,u_n]^T\in\mathbb R^{n\times2}$。
+
+无多径或微多普勒污染时，理想干净径向多普勒向量 $d^0=(d_1^0,\dots,d_n^0)^T\in\mathbb R^n$（已扣除独立于本帧雷达测角的自车运动径向分量）等于 $Uv$ 加零均值测速噪声 $\epsilon=(\epsilon_1,\dots,\epsilon_n)^T\in\mathbb R^n$；传感器实际输出可能含离群污染的 $d=(d_1,\dots,d_n)^T\in\mathbb R^n$ 与受加性角噪 $\eta=(\eta_1,\dots,\eta_n)^T\in\mathbb R^n$ 干扰的方位角 $\phi=(\phi_1,\dots,\phi_n)^T\in\mathbb R^n$：
+\begin{equation}\label{eq:model}
+\begin{aligned}
+v&=m+e,&\mathbb E e&=0,&\mathbb E[ee^T]&=P\succ0,\\
+d^0&=Uv+\epsilon,&\phi&=\theta+\eta.&&
+\end{aligned}
+\end{equation}
+为在第\ref{sec:method}节拆分角度，算法固定拆分比 $\tau>0$ 并独立抽取辅助高斯向量 $\xi\sim N(0,s^2I_n)$，其中 $s>0$ 为单点测角噪声标准差。
+
+\begin{assumption}[固定历史与外部几何弧跨界]\label{as:fixed}
+条件于历史轨迹与独立于本帧雷达测角的外部几何包络（如三维框尺寸与距离），点数 $n\ge2$ 与真实方位角 $\theta\in\mathbb R^n$ 为固定常数，$u_i^T=u(\theta_i)^T$ 按行排成 $U\in\mathbb R^{n\times2}$。各真角位于同一连续解缠分支上且最大点间跨度不超过已知常数 $D\in(0,\pi)$（$\max_{i,j}|\theta_i-\theta_j|\le D$）。常数 $m,P,r,s,\tau$ 在观测本帧前已固定，且 $P\succ0$、$r,s,\tau>0$。
+\end{assumption}
+
+\begin{assumption}[误差独立性与高斯测角分布]\label{as:noise}
+先验误差 $e$、干净多普勒噪声 $\epsilon$、测角噪声 $\eta$ 与辅助噪声 $\xi$ 相互独立，满足 $\mathbb E\epsilon=0$、$\mathbb E[\epsilon\epsilon^T]=rI_n$、$\eta\sim N(0,s^2I_n)$ 与 $\xi\sim N(0,s^2I_n)$。仅 $\eta$（与人造 $\xi$）要求服从已知方差 $s^2$ 的高斯分布，$e$ 与 $\epsilon$ 仅需零均值与有限二阶矩。
+\end{assumption}
+
+\subsection{真实视线分解与特征值双边夹逼}
+
+利用平均视线 $\bar u=\frac{1}{n}\sum_{i=1}^n u_i\in\mathbb R^2$ 与中心化阵 $H$，真实信息阵 $U^TU=\sum_{i=1}^n u_iu_i^T\in\mathbb R^{2\times2}$ 分解为均值径向阵 $Q$ 与中心化差分几何阵 $G_d$：
+\begin{align*}
+Q&=\bar u\bar u^T,\qquad G_d=U^THU=\sum_{i=1}^n(u_i-\bar u)(u_i-\bar u)^T,\\
+U^TU&=nQ+G_d.
+\end{align*}
+其中 $Q$ 为沿 $\bar u$ 的秩 1 阵：弧跨 $D\in(0,\pi)$ 确保每条 $u_i$ 在弧中点上的投影不小于 $\cos(D/2)$，故 $\|\bar u\|^2\ge\cos^2(D/2)$。$G_d$ 度量点间离散程度；当所有反射点共线（$\theta_1=\dots=\theta_n$）时 $G_d=0$，垂直于 $\bar u$ 的横向速度彻底不可观测。
+
+定义真角离差平方和 $S$、曲率折减系数 $c_D$ 与最弱几何特征值 $\lambda$：
+\begin{equation}\label{eq:geometry}
+\begin{aligned}
+S&=\|H\theta\|^2=\sum_{i=1}^n(\theta_i-\bar\theta)^2,\qquad
+c_D=\left(\frac{\sin D}{D}\right)^2,\\
+c_DS&\le\lambda:=\lambda_{\min}(U^TU)\le S.
+\end{aligned}
+\end{equation}
+式\eqref{eq:geometry}（证明见附录\ref{app:selection}）用 $S$ 紧致夹逼 $\lambda$（如 $D=10^\circ\approx0.1745$~rad 时 $c_D\approx0.990$）。已知 $(D,n,p_0)$ 还确定五个几何包络常数：
+\begin{equation}\label{eq:geom_consts}
+\begin{aligned}
+C&=\cos^2(D/2)\in(0,1),& S_*&=n(1-C),\\
+s_*&=\sqrt n(1-C),& \rho&=\max(C,1/2),\\
+c_0&=p_0^2C.&&
+\end{aligned}
+\end{equation}
+由 $\|\bar u\|^2\ge C$ 与 $\operatorname{tr}(U^TU)=n$ 取迹得 $\operatorname{tr}(G_d)=n(1-\|\bar u\|^2)\le n(1-C)=S_*$ 及 $\lambda\le\min(S_*,n/2)$。
+
+式\eqref{eq:geometry}揭示了朴素高斯卡尔曼更新 $\widehat v_{\rm KF}=(P^{-1}+r^{-1}\widehat U^T\widehat U)^{-1}(P^{-1}m+r^{-1}\widehat U^Td)$（直接填入含噪 $\phi$）的脆弱性：$\lambda\approx0$ 时横向特征值全由角噪 $\eta$ 撑起，求逆将测速抖动与离群点 $d_i-d_i^0$ 投射到横向；若用 $\|H\phi\|^2$ 门控后复用 $\phi$，附录\ref{app:selection}的共线反例证明即便 $\theta=0$（$\lambda=0$），仍会产生严格为正的横向偏差。
+
+\subsection{条件风险矩阵与全方向风险目标}
+
+第\ref{sec:method}节从 $\phi$ 拆分出专用检验分支 $A\in\mathbb R^n$ 执行门控、定框与增益优化。给定 $A$，定义条件 $L^2$ 范数 $\|X\|_{2,A}=(\mathbb E[\|X\|^2\mid A])^{1/2}$。对截断估计量 $\widehat v_H\in\mathbb R^2$，定义其\emph{未中心化条件误差二阶矩矩阵}（条件风险矩阵）$\mathcal R_H(A)$ 及 Loewner 风险目标：
+\begin{equation}\label{eq:riskgoal}
+\begin{aligned}
+\mathcal R_H(A)&=\mathbb E[(v-\widehat v_H)(v-\widehat v_H)^T\mid A],\\
+\mathcal R_H(A)&\preceq P-f(A)P^2.
+\end{aligned}
+\end{equation}
+未中心化定义自动惩罚截断偏差平方项；Loewner 序保护脆弱横向可观测性（例如 $P=I_2$ 时 $\operatorname{diag}(0.20,1.44)$ 将迹从 $2$ 降至 $1.64$，却使横向均方误差恶化 $44\%$）。一旦 $f(A)>0$，式\eqref{eq:riskgoal}确保对\emph{任意单位方向} $q\in\mathbb R^2$（$\|q\|=1$）：
+\begin{align*}
+q^T\mathcal R_H(A)q&\le q^TPq-f(A)\,q^TP^2q\\
+&=q^TPq-f(A)\|Pq\|^2<q^TPq,
+\end{align*}
+同步压低径向与横向 MSE 至少 $f(A)\|Pq\|^2$（$f(A)=0$ 时保持 $\mathcal R_H(A)\preceq P$）。
+
+\section{高斯拆分几何认证与双通道截断估计器}
+\label{sec:method}
+
+本节依次构建共轭高斯拆分与选后几何下界、去偏均值/差分双通道新息，以及先验中心截断与两笔误差预算。
+
+\subsection{共轭高斯拆分与选择后几何证书}
+
+在假设\ref{as:fixed}--\ref{as:noise}下，由 $\tau>0$ 与 $\xi\sim N(0,s^2I_n)$ 将 $\phi=\theta+\eta$ 拆分为检验分支 $A\in\mathbb R^n$ 与更新分支 $B\in\mathbb R^n$：
+\begin{equation}\label{eq:fission}
+\begin{aligned}
+A&=\phi+\tau\xi,& B&=\phi-\tau^{-1}\xi,\\
+t_A&=s^2(1+\tau^2),& t&=s^2(1+\tau^{-2}).
+\end{aligned}
+\end{equation}
+固定 $\theta$ 时 $A-\theta\sim N(0,t_AI_n)$、$B-\theta\sim N(0,tI_n)$，保持 Fisher 信息守恒（$t_A^{-1}+t^{-1}=s^{-2}$）且交叉协方差为零：$\operatorname{Cov}(\eta+\tau\xi,\eta-\tau^{-1}\xi)=s^2I_n-\tau\tau^{-1}s^2I_n=0$。联合高斯性与假设\ref{as:noise}给出
+\[
+A\perp(B,e,\epsilon).
+\]
+因此在 $A$ 上执行任意非线性筛选、定框与优化后，仍有 $B\mid A\sim N(\theta,tI_n)$ 且 $(e,\epsilon)$ 零均值与二阶矩不变。
+
+角宽门控仅访问 $A$。设定最小几何门槛 $\ell\in(0,n/2)$、误放率上限 $\alpha\in(0,1)$ 与选后失误率上限 $\delta\in(0,1)$。记 $\nu=n-1$，$F_{\nu,k}(\cdot)$ 为非中心参数 $k\ge0$ 的非中心卡方 CDF（$1-\alpha$ 分位点为 $F_{\nu,k}^{-1}(1-\alpha)$），定义检验统计量 $T$、阈值 $h$ 与通过事件 $\mathcal A$：
+\begin{equation}\label{eq:gate}
+T=\frac{\|HA\|^2}{t_A},\quad
+h=F^{-1}_{\nu,\ell/(c_Dt_A)}(1-\alpha),\quad
+\mathcal A=\{T>h\}.
+\end{equation}
+给定 $\mathcal A=\{T>h\}$，$T$ 服从左截断非中心卡方分布，反演其条件 CDF 得 $\lambda$ 的选后下界 $L$：
+\begin{equation}\label{eq:lower}
+L=c_Dt_A\inf\left\{k\ge0:
+\frac{F_{\nu,k}(T)-F_{\nu,k}(h)}{1-F_{\nu,k}(h)}\le1-\delta\right\}
+\end{equation}
+（集合为空、$A\notin\mathcal A$ 或求根失败时取 $L=0$）。结合 $\lambda\le\min(S_*,n/2)$ 定义设计几何强度 $x$：
+\begin{equation}\label{eq:design_x}
+x=\begin{cases}\min(L,S_*,n/2),&A\in\mathcal A,\\ 0,&A\notin\mathcal A.\end{cases}
+\end{equation}
+式\eqref{eq:lower}切忌用 $\max\{\ell,L\}$ 托底：完全共线目标（$\lambda=0<\ell$）仍会以至多 $\alpha$ 的概率越过 $h$，托底会令其在误放帧上的条件覆盖率跌至 $0$；而缓冲带自动输出 $L=0$ 可在全部真角下保住 $1-\delta$ 覆盖率。
+
+\begin{proposition}[误放率控制与选后几何覆盖]\label{prop:selection}
+在假设\ref{as:fixed}--\ref{as:noise}下，式\eqref{eq:gate}--\eqref{eq:design_x}的 $\mathcal A,L,x$ 满足：（1）若 $\lambda\le\ell$，则 $\Pr_\theta(\mathcal A)\le\alpha$；（2）对任意固定 $\theta\in\mathbb R^n$（无论 $\lambda$ 是否大于 $\ell$），均有 $\Pr_\theta(x\le\lambda\mid\mathcal A)\ge\Pr_\theta(L\le\lambda\mid\mathcal A)\ge1-\delta$。
+\end{proposition}
+
+\emph{证明思路（完整证明见附录\ref{app:selection}）。}对角化秩 $\nu$ 投影阵 $H$ 得 $T\sim\chi^2_\nu(k_0)$（$k_0=S/t_A$）。$\lambda\le\ell$ 时式\eqref{eq:geometry}给出 $k_0\le\ell/(c_Dt_A)$，随机单调性即得 $\Pr_\theta(T>h)\le\alpha$；给定 $\mathcal A=\{T>h\}$，式\eqref{eq:lower}分式在 $k=k_0$ 处由概率积分变换服从 $\mathrm{Uniform}(0,1)$，以 $1-\delta$ 概率落入 $[0,1-\delta]$，从而 $L\le c_Dt_Ak_0=c_DS\le\lambda$ 且 $x\le\lambda$。
+
+\subsection{更新分支角度去偏与均值/差分双通道}
+
+在 $B\mid A\sim N(\theta,tI_n)$ 上，三角曲率使带噪单位视线向内收缩：$\mathbb E[e^{\mathrm ik(B_i-\theta_i)}\mid A]=e^{-k^2t/2}$ 导出 $\mathbb E[u(B_i)\mid A]=e^{-t/2}u_i$ 与 $\mathbb E[u(B_i)u(B_i)^T\mid A]=e^{-2t}u_iu_i^T+\frac{1-e^{-2t}}{2}I_2$。
+
+\begin{definition}[去偏角度矩与双通道新息]\label{def:channels}
+给定更新角 $B=(B_1,\dots,B_n)^T\in\mathbb R^n$ 与方差 $t=s^2(1+\tau^{-2})$，定义乘性去偏视线 $y_i\in\mathbb R^2$、减项去偏外积 $C_i\in\mathbb R^{2\times2}$ 及经验双通道几何阵 $\widehat Q,\widehat G_d\in\mathbb R^{2\times2}$：
+\begin{equation}\label{eq:moments}
+\begin{aligned}
+y_i&=e^{t/2}u(B_i),\\
+C_i&=e^{2t}\left[u(B_i)u(B_i)^T-\tfrac{1-e^{-2t}}{2}I_2\right],\\
+\widehat Q&=\bar y\bar y^T+\frac{1}{n^2}\sum_{i=1}^n(C_i-y_iy_i^T),\qquad
+\widehat G_d=\sum_{i=1}^n C_i-n\widehat Q.
+\end{aligned}
+\end{equation}
+按行堆叠 $Y=[y_1,\dots,y_n]^T\in\mathbb R^{n\times2}$。对任意 $\sigma(A)$-可测增益 $g=(g_m,g_d)^T\in\mathbb R_+^2$ 与多普勒向量 $\tilde d=(\tilde d_1,\dots,\tilde d_n)^T\in\mathbb R^n$，定义均值径向、中心化差分与组合新息（取值于 $\mathbb R^2$）：
+\begin{align}
+z_m(\tilde d)&=\bar y\bar{\tilde d}-\widehat Qm,\qquad
+z_d(\tilde d)=Y^TH\tilde d-\widehat G_dm,\label{eq:channels_ind}\\
+z_g(\tilde d)&=g_mz_m(\tilde d)+g_dz_d(\tilde d).\label{eq:channels}
+\end{align}
+\end{definition}
+
+展开 $\bar y\bar y^T=n^{-2}\sum_iy_iy_i^T+n^{-2}\sum_{i\ne j}y_iy_j^T$，异点项由独立性无偏，修正项 $n^{-2}\sum_i(C_i-y_iy_i^T)$ 替换有偏对角项，确保条件无偏性：
+\begin{equation}\label{eq:truegeometry}
+\begin{aligned}
+\mathbb E[y_i\mid A]&=u_i,& \mathbb E[C_i\mid A]&=u_iu_i^T,\\
+\mathbb E[\widehat Q\mid A]&=Q,& \mathbb E[\widehat G_d\mid A]&=G_d.
+\end{aligned}
+\end{equation}
+均值通道 $z_m(\tilde d)=n^{-1}Y^TJ_m\tilde d-\widehat Qm$ 在共线目标（$G_d=0$）上仍保留径向测速；差分通道 $z_d(\tilde d)=Y^TH\tilde d-\widehat G_dm$ 借 $H\mathbf1=0$ 滤除公共径向分量提取横向梯度（取 $g_m=n\gamma,g_d=\gamma$ 退化为单标量增益）。回到速度空间 $\mathbb R^2$ 后两通道共享先验误差 $e$ 且一般有 $QG_d\ne0$，需在第\ref{sec:certificates}节联合控制其二阶矩。
+
+\subsection{先验中心截断与两笔误差预算}
+
+仅凭 $A$ 与先验常数确定截断中心 $b_i\in\mathbb R$ 与半宽 $k_i>0$（如 $b_i=u(A_i)^Tm$、$k_i=\min\{2\sqrt{u(A_i)^TPu(A_i)+r},4\,\mathrm{m/s}\}$），逐点裁剪至 $[b_i-k_i,b_i+k_i]$ 并构成截断估计器 $\widehat v_H$ 与干净参考 $\widehat v_0$：
+\begin{equation}\label{eq:clip}
+\begin{aligned}
+d_i^H&=b_i+\operatorname{clip}(d_i-b_i,-k_i,k_i),\\
+\widehat v_0&=m+Pz_g(d^0),\qquad
+\widehat v_H=m+Pz_g(d^H).
+\end{aligned}
+\end{equation}
+记截断偏差 $e_d^H=d^H-d^0\in\mathbb R^n$ 与新息偏移 $\Delta=z_g(d^H)-z_g(d^0)\in\mathbb R^2$。至此就地引入第三条假设。
+
+\begin{assumption}[$\sigma(A)$-可测决策与条件截断预算]\label{as:budget}
+门控决策、增益 $g=(g_m,g_d)^T\in\mathbb R_+^2$、截断中心 $b_i$ 与半宽 $k_i>0$ 均对 $\sigma(A)$ 可测。偏差 $e_d^H=d^H-d^0$ 存在有限 $\sigma(A)$-可测预算 $R(A)\ge0$（简记 $R$）满足 $\mathbb E[\|d^H-d^0\|^2\mid A]\le R^2$；采用因子化扰动上界时，另需显式满足条件独立性假设 $(d^H-d^0)\perp B\mid A$（否则适用第~\ref{sec:certificates}.1 节给出的不要求该独立性的相关情形上界）。
+\end{assumption}
+
+若给定 $A$ 后干净读数 $d_i^0$ 超出 $[b_i-k_i,b_i+k_i]$ 的尾部 $L^2$ 范数不超过 $q_i\ge0$，且离群概率至多 $\pi_i\in[0,1]$，则取
+\begin{equation}\label{eq:budget}
+\begin{aligned}
+q_i&\ge\|(|d_i^0-b_i|-k_i)_+\|_{2,A},\\
+\Pr(\text{第 }i\text{ 点受污染}\mid A)&\le\pi_i,\\
+R^2&=\sum_{i=1}^n(q_i+2k_i\sqrt{\pi_i})^2.
+\end{aligned}
+\end{equation}
+式\eqref{eq:budget}（证明及高斯尾部闭式见附录\ref{app:clip}）不要求各点污染独立或污染前幅值有界：关入 $[b_i-k_i,b_i+k_i]$ 后，任何受污染读数与干净截断值之差不超过全宽 $2k_i$，条件 $L^2$ 贡献至多 $2k_i\sqrt{\pi_i}$。
+
+\section{单步条件矩阵风险证书}
+\label{sec:certificates}
+
+固定检验分支实现 $A$。本节依次封装干净角噪与截断扰动包络、$2\times2$ 交叉耦合核与净改善阵，证明干净—截断风险转移定理及最弱方向调和下界。
+
+\subsection{干净风险恒等式与噪声包络}
+
+考察干净参考 $\widehat v_0=m+Pz_g(d^0)$（$d^0=Uv+\epsilon$），记 $\mathcal R_0(A)=\mathbb E[(v-\widehat v_0)(v-\widehat v_0)^T\mid A]$。由式\eqref{eq:truegeometry}与 $A\perp(B,e,\epsilon)$ 得 $\mathbb E[z_g(d^0)\mid A,v]=(g_mQ+g_dG_d)(v-m)$。令 $G_g=g_mQ+g_dG_d$、$\Omega_g=\mathbb E[z_g(d^0)z_g(d^0)^T\mid A]$，展开 $v-\widehat v_0=e-Pz_g(d^0)$ 并代入 $\mathbb E[ez_g(d^0)^T\mid A]=PG_g$ 得
+\begin{equation}\label{eq:cleanidentity}
+\mathcal R_0(A)-P=P(\Omega_g-2G_g)P.
+\end{equation}
+当 $t=0$ 时 $\Omega_g=G_gPG_g+r(g_m^2Q/n+g_d^2G_d)$；$t>0$ 时角度去偏产生各向同性余项，截断产生新息偏移 $\Delta=z_g(d^H)-z_g(d^0)$。
+
+\begin{definition}[噪声包络 $\beta(g)$ 与 $D_g$]\label{def:envelopes}
+在假设\ref{as:fixed}--\ref{as:budget}参数 $(n,P,m,r,t,D,R)$ 与式\eqref{eq:geom_consts}常数 $S_*$ 下，定义
+\begin{align*}
+\zeta&=e^t-1,\qquad
+\psi=\tfrac{1}{4}(e^{4t}-1)-\sinh(2t)+\sinh t,\\
+\varphi&=(e^t-1)\sinh t+\sinh^2t.
+\end{align*}
+对 $g=(g_m,g_d)^T\in\mathbb R_+^2$，记 $A_g=\sqrt{g_m^2/n+S_*g_d^2}\ge0$、$j_g=g_m/n^2+(1-1/n)g_d$、$l_g=g_d-g_m/n$，定义：
+\begin{align}
+\beta(g)&=\left[pA_g^2+r\!\left(\frac{g_m^2}{n^2}+(n-1)g_d^2\right)\right]\!\sinh t\notag\\
+&\quad+\|m\|^2\!\left[\bigl(\sqrt{n\psi}\,j_g+\sqrt{\sinh t}\,A_g\bigr)^2\right.\notag\\
+&\quad\qquad\qquad\left.+\left(1-\frac{1}{n}\right)\varphi l_g^2\right],\label{eq:beta}\\
+D_g&=R\sqrt{\frac{g_m^2}{n}\left(1+\frac{\zeta}{n}\right)+g_d^2[S_*+(n-1)\zeta]}.\label{eq:dg}
+\end{align}
+\end{definition}
+
+注意 $\psi=2t^2+O(t^3)$、$\varphi=2t^2+O(t^3)$：对称去偏残差精准抵消了 $\|m\|^2$ 前的一阶测角误差，避免高速先验放大角噪；与 $p,r,A_g^2$ 耦合的项仍为 $O(t)$，幅值由 $1/n$ 与 $S_*=n\sin^2(D/2)\ll n$ 压制。
+
+\begin{lemma}[干净新息二阶矩上界]\label{lem:clean}
+在假设\ref{as:fixed}--\ref{as:noise}下，任意 $\sigma(A)$-可测 $g=(g_m,g_d)^T\in\mathbb R_+^2$ 满足
+\begin{equation}\label{eq:cleanbound}
+\Omega_g\preceq G_gPG_g+r\left(\frac{g_m^2}{n}Q+g_d^2G_d\right)+\beta(g)I_2.
+\end{equation}
+\end{lemma}
+
+\begin{lemma}[截断新息扰动上界]\label{lem:clip}
+在假设\ref{as:fixed}--\ref{as:budget}下，若 $(d^H-d^0)\perp B\mid A$ 成立，则 $\Delta=z_g(d^H)-z_g(d^0)$ 满足 $\|\Delta\|_{2,A}\le D_g$（式\eqref{eq:dg}）。否则同一预算 $R$ 仍保证条件 $L^2$ 上界 $\|\Delta\|_{2,A}\le D_g^{\rm dep}:=R\sqrt{ne^t}\max(g_m/n,g_d)$。
+\end{lemma}
+
+引理\ref{lem:clean}经四项正交分解与四阶高斯三角矩证得（附录\ref{app:moments}）；引理\ref{lem:clip}利用 $\Delta=Y^T[(g_m/n)J_m+g_dH](d^H-d^0)$ 与 $\mathbb E[YY^T\mid A]=UU^T+\zeta I_n$ 证得（附录\ref{app:clip}）。
+
+\subsection{交叉耦合核与干净净改善矩阵}
+
+为在式\eqref{eq:cleanidentity}中用 $-2G_g$ 压制二次过冲项 $G_gPG_g+r(g_m^2Q/n+g_d^2G_d)$（含交叉项 $g_mg_d(QPG_d+G_dPQ)$），引入 $2\times2$ 半正定耦合核。
+
+\begin{definition}[耦合核 $K$、净改善阵 $W$ 与调和函数 $\mathcal H$]\label{def:coupling}
+由假设\ref{as:fixed}--\ref{as:noise}的 $(n,p,r)$ 与式\eqref{eq:geom_consts}的 $(C,S_*,s_*)$，定义对称耦合核 $K\in\mathbb R^{2\times2}$、净改善权重 $w=(w_m,w_d)^T\in\mathbb R_+^2$ 及干净净改善阵 $W\in\mathbb R^{2\times2}$：
+\begin{equation}\label{eq:coupling}
+\begin{aligned}
+K&=\begin{pmatrix}p+r/n&ps_*\\ ps_*&pS_*+r\end{pmatrix},\\
+W&=w_mQ+w_dG_d,\\
+\operatorname{diag}(2g-w)&\succeq\operatorname{diag}(g)K\operatorname{diag}(g).
+\end{aligned}
+\end{equation}
+在 $\mathbb R_+^2$ 上定义加权调和平均函数 $\mathcal H:\mathbb R_+^2\to\mathbb R_+$：
+\begin{equation}\label{eq:harmonic}
+\mathcal H(w)=\begin{cases}\dfrac{w_mw_d}{S_*w_d+Cw_m},&w\in\mathbb R_+^2\setminus\{0\},\\[6pt] 0,&w=0.\end{cases}
+\end{equation}
+\end{definition}
+
+因 $D\in(0,\pi)$ 有 $C\in(0,1)$、$S_*=n(1-C)>0$，分母 $S_*w_d+Cw_m$ 在 $\mathbb R_+^2\setminus\{0\}$ 上恒严格为正且 $w\to0$ 时 $\mathcal H(w)\to0$ 连续；又因 $S_*-s_*^2=nC(1-C)>0$，有 $\det K=p^2(S_*-s_*^2)+pr(1+S_*/n)+r^2/n>0$ 与 $K\succ0$。相比固定平摊 $2\omega_1\omega_2\le\omega_1^2+\omega_2^2$，式\eqref{eq:coupling}允许强信噪比径向通道承担更多交叉损耗以释放横向权重 $w_d$。
+
+\begin{lemma}[交叉项联合控制]\label{lem:coupling}
+在假设\ref{as:fixed}--\ref{as:noise}与引理\ref{lem:clean}下，满足式\eqref{eq:coupling}的 $g,w\ge0$ 保证 $W\succeq0$ 且
+\[
+\mathcal R_0(A)\preceq P-PWP+\beta(g)P^2.
+\]
+\end{lemma}
+
+引理\ref{lem:coupling}利用圆弧凸扇形中点不等式导出 $|q^TQG_dq|\le s_*\sqrt{q^TQq}\sqrt{q^TG_dq}$（附录\ref{app:geometry}）。
+
+\subsection{矩阵风险转移定理与方向证书}
+
+第一主定理在\emph{完全允许截断/离群偏移与 $(e,\epsilon)$ 任意相关}的前提下完成干净到截断风险的矩阵转移。
+
+\begin{theorem}[干净—截断矩阵风险转移定理]\label{thm:transfer}
+固定检验分支 $A$。设 $W\succeq0$ 满足
+\[
+\mathcal R_0(A)\preceq P-PWP+\beta(g)P^2,
+\]
+且 $\Delta=z_g(d^H)-z_g(d^0)$ 满足 $\|\Delta\|_{2,A}\le D_g$（假设\ref{as:fixed}--\ref{as:budget}下由引理\ref{lem:clean}--\ref{lem:coupling}给出；无 $(d^H-d^0)\perp B\mid A$ 时换用引理\ref{lem:clip}的 $D_g^{\rm dep}$）。则截断条件风险满足
+\begin{equation}\label{eq:transfer}
+\begin{aligned}
+\mathcal R_H(A)&\preceq P-PWP+\mathcal B(g)P^2,\\
+\mathcal B(g)&=\left(\sqrt{\beta(g)}+D_g\right)^2+\frac{2D_g}{\sqrt{p_0}}.
+\end{aligned}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+由式\eqref{eq:clip}知 $\widehat v_H=\widehat v_0+P\Delta$，故 $v-\widehat v_H=(v-\widehat v_0)-P\Delta$。任取单位向量 $q\in\mathbb R^2$（$\|q\|=1$），令 $X=q^TP^{-1}(v-\widehat v_0)$、$Y=q^T\Delta$，则 $q^TP^{-1}(v-\widehat v_H)=X-Y$。前提两边以 $P^{-1}$ 作合同变换得
+\[
+\mathbb E[X^2\mid A]=q^TP^{-1}\mathcal R_0(A)P^{-1}q\le q^T(P^{-1}-W)q+\beta(g).
+\]
+因 $W\succeq0$ 且 $\lambda_{\max}(P^{-1})=p_0^{-1}$，舍去 $-q^TWq\le0$ 得 $\|X\|_{2,A}\le\sqrt{p_0^{-1}+\beta(g)}\le p_0^{-1/2}+\sqrt{\beta(g)}$，且 $\|Y\|_{2,A}\le\|\Delta\|_{2,A}\le D_g$。对交叉项用条件 Cauchy--Schwarz（$-2\mathbb E[XY\mid A]\le 2\|X\|_{2,A}\|Y\|_{2,A}$）得
+\begin{align*}
+\mathbb E[(X-Y)^2\mid A]
+&\le q^T(P^{-1}-W)q+\beta(g)\\
+&\quad+2D_g\!\left(p_0^{-1/2}+\sqrt{\beta(g)}\right)+D_g^2\\
+&=q^T(P^{-1}-W)q+\mathcal B(g).
+\end{align*}
+对一切单位 $q$ 成立即得 $P^{-1}\mathcal R_H(A)P^{-1}\preceq P^{-1}-W+\mathcal B(g)I_2$；以 $P\succ0$ 作合同变换即证式\eqref{eq:transfer}（附录\ref{app:clip}另给出加性误差正交分解视角）。
+\end{proof}
+
+$R=0$（$D_g=0$）时 $\mathcal B(g)=\beta(g)$，且式\eqref{eq:transfer}适用于任意可行 $W=w_mQ+w_dG_d$（含 $w_d=0$ 与 $\lambda<x$）。
+
+\begin{lemma}[最弱方向调和下界与无条件总迹界]\label{lem:geometry}
+设 $w=(w_m,w_d)^T\ge0$ 满足 $w_d\ge w_m/n$，$W=w_mQ+w_dG_d$。当 $\lambda\ge x\ge0$ 时有 $W\succeq\rho x\mathcal H(w)I_2$（$\rho,c_0$ 见式\eqref{eq:geom_consts}，$\mathcal H(w)$ 见式\eqref{eq:harmonic}）。结合定理\ref{thm:transfer}：（1）在 $\{\lambda\ge x\}$ 上以 $f=\rho x\mathcal H(w)-\mathcal B(g)$ 成立 $\mathcal R_H(A)\preceq P-fP^2$；（2）无条件恒有 $\operatorname{tr}(\mathcal R_H(A)-P)\le -c_0w_m+T_P\mathcal B(g)$。
+\end{lemma}
+
+引理\ref{lem:geometry}通过 $\lambda_{\min}(W)=\det W/\lambda_{\max}(W)$ 闭式夹逼证得（附录\ref{app:geometry}）。
+
+\section{二阶锥增益优化、统一回退与选后全局保证}
+\label{sec:optimization}
+
+本节最大化保底改善 $f=\rho x\mathcal H(w)-\mathcal B(g)$，证明 SOCP 等价性与最优增益唯一性，导出正改善斜率判据，建立零更新与闭式径向回退全局界并汇总完整的单步更新算法。
+
+\subsection{增益优化、SOCP 等价性与唯一最优增益}
+
+给定 $A$ 锁定的 $x\in[0,n/2]$ 与 $R\ge0$，联立引理\ref{lem:coupling}--\ref{lem:geometry}与定理\ref{thm:transfer}得增益设计问题：
+\begin{equation}\label{eq:program}
+\begin{aligned}
+\max_{g,w}\quad&f(g,w)=\rho x\mathcal H(w)-\mathcal B(g)\\
+\mathrm{s.t.}\quad&g,w\ge0,\quad w_d\ge w_m/n,\\
+&\operatorname{diag}(2g-w)\succeq\operatorname{diag}(g)K\operatorname{diag}(g),\\
+&c_0w_m\ge T_P\mathcal B(g).
+\end{aligned}
+\end{equation}
+其中 $w_d\ge w_m/n$ 配合 $\mathcal H(w)$ 提取最弱方向保底；半正定约束灵活调配二次与交叉损耗；$c_0w_m\ge T_P\mathcal B(g)$ 为\emph{无条件总迹安全保险丝}，借引理\ref{lem:geometry}(2)在失误帧（$L>\lambda$）上仍保证 $\operatorname{tr}\mathcal R_H(A)\le\operatorname{tr}P$。
+
+\begin{theorem}[SOCP 等价性、最优解存在性与增益唯一性]\label{thm:socp}
+设 $n\ge2$、$P\succ0$、$r>0$、$t>0$ 且 $0<D<\pi$。对任意有限 $R\ge0$ 与 $x\in[0,n/2]$（$\beta(g),D_g,\mathcal B(g),K,\mathcal H(w)$ 按定义\ref{def:envelopes}--\ref{def:coupling}与式\eqref{eq:transfer}），问题\eqref{eq:program}严格等价于标准 SOCP，在非空紧致可行域上必取最大值 $f^*\ge0$，且最优增益向量 $g^*=(g_m^*,g_d^*)^T\in\mathbb R_+^2$ 严格唯一。
+\end{theorem}
+
+\emph{证明思路与求解器（完整证明见附录\ref{app:socp}）。}（1）\emph{锥表示}：$h_*\le\mathcal H(w)$ 配方为旋转锥 $(w_m-S_*h_*)(w_d-Ch_*)\ge S_*Ch_*^2$；拆分 $K=\operatorname{diag}(\kappa)+v_Kv_K^T$（$\kappa>0$）将式\eqref{eq:coupling}化为两组旋转锥与一条单形约束；$\sqrt{\beta(g)},D_g$ 由级联二阶锥与旋转锥上图精确表达。（2）\emph{存在与唯一}：$(0,0)$ 可行（$f=0$），$2g_i-w_i\ge K_{ii}g_i^2$ 将增益限制在 $[0,2/K_{11}]\times[0,2/K_{22}]$ 内保证取到 $f^*\ge0$。唯一性源于 $\mathcal B(g)$ 在 $\mathbb R_+^2$ 上的\emph{严格凸性}（非共线对触发严格欧氏三角不等式，共线射线具严格正二次曲率 $(\sqrt{\beta(\tilde g)}+D_{\tilde g})^2\ge\beta(\tilde g)>0$）。（3）\emph{近似数值求解与精确理论定理~\ref{thm:socp} 的区分}：定理~\ref{thm:socp} 证明的是\emph{精确}全局最优解 $g^*$ 的存在与唯一性。运行时 CPU 实现（\texttt{src/fusion/selective.py}）在固定 $g$ 时用单变量二次方程 $O(1)$ 消去 $w^*(g)$（附录~\ref{app:socp}），再经 $12\times12$ 对数/线性混合网格（加原点附近小步长射线初筛）、Nelder--Mead 精化（\texttt{xatol=1e-9}, \texttt{fatol=1e-11}, \texttt{maxiter=350}）及最终可行性核验（\texttt{tol=1e-9}）输出候选增益。第~\ref{sec:experiments}.6 节在 54 组算例（216 次启动）上采用四变量 SLSQP 开展独立数值交叉核验（最大数值改进 $2.72\times10^{-11}$）；因当前环境未安装内点锥求解器，该局部搜索不构成全局最优间隙认证。
+
+\subsection{严格正改善解存在的斜率判据}
+
+记非负增益射线方向为 $\tilde g=(\tilde g_m,\tilde g_d)^T$（与多普勒 $d\in\mathbb R^n$ 区分），$D_{\tilde g}$ 为式\eqref{eq:dg}在 $g=\tilde g$ 处取值。
+
+\begin{proposition}[正改善斜率充要判据]\label{prop:positive}
+在定理\ref{thm:socp}条件下，问题\eqref{eq:program}存在满足 $f(g,w)>0$ 的可行解，当且仅当存在 $\tilde g=(\tilde g_m,\tilde g_d)^T\in\mathbb R_+^2$（$\tilde g_d\ge\tilde g_m/n$）同时满足
+\begin{equation}\label{eq:positive}
+\rho x\mathcal H(2\tilde g)>\frac{2D_{\tilde g}}{\sqrt{p_0}},\qquad
+2c_0\tilde g_m>\frac{2T_PD_{\tilde g}}{\sqrt{p_0}}.
+\end{equation}
+\end{proposition}
+
+沿射线 $g=\varepsilon\tilde g$（$\varepsilon\downarrow0$），信号收益为 $O(\varepsilon)$，干净角噪为 $O(\varepsilon^2)$，截断代价含一阶斜率 $\frac{2D_{\tilde g}}{\sqrt{p_0}}\varepsilon$（附录\ref{app:socp}）。故 $R=0$ 时只要 $x>0$ 即有 $f^*>0$；$R>0$ 时需信号与迹斜率同时压过截断斜率，否则返回 $g^*=(0,0)^T$。
+
+\subsection{统一回退、选择后全局界与完整算法}
+
+拼接随机检验分支 $A$ 与条件证书须遵守一条选择后纪律：\emph{门控拒绝（$A\notin\mathcal A$）与门控内无正改善/未通过复核帧必须执行同一种预定回退动作}。
+
+\emph{零更新回退}在全部回退帧上保持 $\widehat v_H=m$（$g=(0,0)^T,\mathcal R_H(A)=P,f(A)=0$）。
+
+\begin{theorem}[零更新回退全局风险保证]\label{thm:global}
+设假设\ref{as:fixed}--\ref{as:budget}与引理\ref{lem:clean}--\ref{lem:geometry}成立，$L,x$ 按式\eqref{eq:lower}--\eqref{eq:design_x}定义。若仅在 $A\in\mathcal A$ 且获得经验证的 $f(A)>0$ 可行解时执行 $\widehat v_H=m+Pz_g(d^H)$，其余情形一律取 $\widehat v_H=m$ 并记 $f(A)=0$，则对任意固定 $\theta\in\mathbb R^n$：
+\begin{equation}\label{eq:globalzero}
+\begin{aligned}
+\Pr_\theta\left\{\mathcal R_H(A)\preceq P-f(A)P^2\;\middle|\;\mathcal A\right\}&\ge1-\delta,\\
+\Pr_\theta\left\{\mathcal R_H(A)\npreceq P\right\}&\le\delta\Pr_\theta(\mathcal A).
+\end{aligned}
+\end{equation}
+当 $\lambda\le\ell$ 时进一步有 $\Pr_\theta\{\mathcal R_H(A)\npreceq P\}\le\delta\alpha$（外层 $\Pr_\theta$ 对 $A$ 求分布，内层 $\mathcal R_H(A)$ 给定 $A$）。
+\end{theorem}
+
+定理\ref{thm:global}（附录\ref{app:global}）源于事件包含：在 $\mathcal A\cap\{L\le\lambda\}$ 上双通道更新与零更新均满足 $\mathcal R_H(A)\preceq P-f(A)P^2$；第一式条件集须保持完整 $\mathcal A$，不可事后剔除 $f(A)=0$ 回退帧。
+
+若希望在回退帧继续吸收径向多普勒，\emph{闭式径向回退}统一取 $g=(a,0)^T$ 最小化由定理\ref{thm:transfer}（取 $W=w_mQ$ 与 $\operatorname{tr}(PQP)\ge p_0^2C=c_0$，无需引理\ref{lem:geometry}的 $w_d\ge w_m/n$ 前提）直接取迹所得的无条件二维迹上界 $-c_0w_m+T_P\mathcal B(a,0)$（$w_m=2a-K_{11}a^2,w_d=0$）：
+\begin{equation}\label{eq:radial}
+\begin{aligned}
+D_1&=D_{(1,0)},\qquad B_1=\left(\sqrt{\beta(1,0)}+D_1\right)^2,\\
+a&=\frac{[c_0-T_PD_1/\sqrt{p_0}]_+}{c_0K_{11}+T_PB_1},\qquad g=(a,0)^T.
+\end{aligned}
+\end{equation}
+在满足假设\ref{as:budget}预算的任意回退帧上有（附录\ref{app:global}）：
+\begin{equation}\label{eq:radialbound}
+\begin{aligned}
+\mathcal R_{\rm rad}(A)&\preceq P-w_mPQP+\mathcal B(a,0)P^2\\
+&\preceq P+\mathcal B(a,0)P^2,\\
+\operatorname{tr}(\mathcal R_{\rm rad}(A)-P)&\le -\frac{[c_0-T_PD_1/\sqrt{p_0}]_+^2}{c_0K_{11}+T_PB_1}\le0.
+\end{aligned}
+\end{equation}
+记双通道执行集 $\mathcal U\subseteq\mathcal A$，在补集 $\mathcal U^c$ 上统一执行式\eqref{eq:radial}并定义
+\begin{equation}\label{eq:effective}
+\begin{aligned}
+f_{\rm eff}(A)&=\begin{cases}f(A),&A\in\mathcal U,\\ -\mathcal B(a(A),0),&A\notin\mathcal U,\end{cases}\\
+P_{\rm base}(A)&=P+\mathbf1_{\mathcal U^c}(A)\,\mathcal B(a(A),0)P^2.
+\end{aligned}
+\end{equation}
+当 $\mathcal U^c$ 均满足有效条件预算时，同理得
+\begin{equation}\label{eq:globalradial}
+\begin{aligned}
+\Pr_\theta\left\{\mathcal R_H(A)\preceq P-f_{\rm eff}(A)P^2\;\middle|\;\mathcal A\right\}&\ge1-\delta,\\
+\Pr_\theta\left\{\mathcal R_H(A)\npreceq P_{\rm base}(A)\right\}&\le\delta\Pr_\theta(\mathcal A).
+\end{aligned}
+\end{equation}
+零更新守住原基准 $P$；径向回退使总迹单调不增，同时在 $P_{\rm base}(A)$ 中保留切向松弛 $\mathcal B(a,0)P^2$（附录\ref{app:global}证明共线目标上该余量不可省）。
+
+\begin{algorithm}[t]
+\caption{选择性双通道多普勒单步更新（$n\ge2$）}
+\label{alg:update}
+\begin{algorithmic}[1]
+\Require 先验 $(m,P)$，扫描 $(d,\phi)$，常数 $(D,r,s,\tau,\ell,\alpha,\delta)$，预算规则与预定回退模式（零更新或径向回退）。
+\State 按式\eqref{eq:fission}拆分 $(A,B)$；仅由 $A$ 与先验常数确定 $[b_i-k_i,b_i+k_i]$ 及预算 $R(A)$。
+\State 按式\eqref{eq:gate}计算 $T,h$；若 $T>h$ 则按式\eqref{eq:lower}--\eqref{eq:design_x}反演 $L$ 并置 $x=\min(L,S_*,n/2)$，否则 $x=0$。
+\State 若 $T>h$ 且 $x>0$，求解问题\eqref{eq:program}并复核约束；若可行且 $f(A)>0$，采用唯一最优 $g=(g_m^*,g_d^*)^T$。
+\State 否则按预定模式执行统一回退：$g=(0,0)^T$ 或式\eqref{eq:radial}闭式径向 $g=(a,0)^T$。
+\State 在 $B$ 上按式\eqref{eq:moments}计算 $(\bar y,Y,\widehat Q,\widehat G_d)$，由式\eqref{eq:channels}与\eqref{eq:clip}输出 $\widehat v_H=m+Pz_g(d^H)$ 及分支标记。
+\end{algorithmic}
+\end{algorithm}
+
+\emph{理论证书适用范围与在线工程模式。}在有限截断区间与非退化高斯干净尾部下，即使无离群污染仍有 $\mathbb E[\|d^H-d^0\|^2\mid A]>0$，故 $R=0$ 不满足通用截断预算。因此，在线 $R=0$ 配置、不拆分单点更新（$n=1$）与多帧 Schur 协方差代理均不实例化定理~\ref{thm:transfer}--\ref{thm:global}；第~\ref{sec:experiments}.6 节单独汇报受控正预算干净截尾（9 组共 900,000 次抽样）与有界外部污染（12 组共 1,200,000 次抽样）诊断、1,600 次条件门控诊断及 54 组独立数值交叉核验，而 VoD 评测检验在线工程跟踪性能。此外，式~\eqref{eq:globalzero} 与~\eqref{eq:globalradial} 均条件于完整门控事件 $\mathcal A$（不可事后仅保留 $f(A)>0$ 帧），并要求全部回退区 $\mathcal U^c$ 上满足 $\sigma(A)$-可测有效预算。
+
+\emph{多帧闭环工程接口。}将算法\ref{alg:update}（理论上精确求解第 3 步；运行时采用上述近似可行网格/Nelder--Mead 求解）嵌入四维位置—速度跟踪器（$x_{\rm state}=(p_{\rm xy}^T,v^T)^T\in\mathbb R^4$，$\Sigma\succ0$）涉及两项接口（附录\ref{app:boundary}）：（1）单点回波（$n=1,H=0$）在线不拆分直接以 $\phi_1$（$t=s^2$）执行式\eqref{eq:radial}；（2）闭环回写模式（Full 与 Radial）经 $\Delta p_{\rm xy}=P_{pv}P^{-1}(\widehat v_H-m)$ 同步修正位置，并用带地板保护与先验上限的速度代理 $P_+\succ0$ 作精确 Schur 补合同变换回写 $\Sigma_+\succ0$。表\ref{tab:interfaces}汇总全部模块接口。
+
+\begin{table*}[t]
+  \centering\footnotesize
+  \caption{封装模块输入输出接口与多帧闭环工程边界汇总。}
+  \label{tab:interfaces}
+  \begin{tabularx}{\textwidth}{@{}lllX@{}}
+    \toprule
+    模块阶段 & 输入量 & 输出对象 & 核心性质与适用边界\\\midrule
+    拆分与门控（第~\ref{sec:method}.1 节） & $\phi,\tau,\xi,D$ & $(A,B),\mathcal A,L,x$ & $A\perp(B,e,\epsilon)$；$\Pr_\theta(x\le\lambda\mid\mathcal A)\ge1-\delta$（命题~\ref{prop:selection}）\\
+    双通道与截断（第~\ref{sec:method}.2--3 节） & $B,d,m,b_i,k_i,g$ & $z_m,z_d,\widehat v_H,R$ & $\widehat Q,\widehat G_d$ 无偏；两笔截尾/污染预算~\eqref{eq:budget}\\
+    风险证书（第~\ref{sec:certificates} 节） & $g,w,R,x$ & $\beta(g),D_g,W,\mathcal B(g)$ & 允许任意离群相关的风险转移（定理~\ref{thm:transfer}，引理~\ref{lem:clean}--\ref{lem:geometry}）\\
+    SOCP 与回退（第~\ref{sec:optimization} 节） & $x,R,K,P$ & 唯一 $g^*$ 或回退 & 唯一 SOCP 增益（定理~\ref{thm:socp}）；选后全局界（定理~\ref{thm:global}）\\
+    闭环代理（附录~\ref{app:boundary}） & $\widehat v_H,P_{pv},P_+$ & $(\Delta p_{\rm xy},\Sigma_+)$ & 精确 SPD Schur 合同变换，作为工程协方差代理\\
+    \bottomrule
+  \end{tabularx}
+\end{table*}
+
+\section{实验评估}
+\label{sec:experiments}
+
+本节在公开车载 4D 雷达基准与实车四模态序列上检验四个问题：（1）公开三维检测框上的速度精度收益；（2）多普勒脉冲离群下的鲁棒性；（3）点估计 RMSE 与配对高斯 NLL 的权衡；（4）多雷达环视与视觉—激光异构管线协同运行表现。
+
+\subsection{实验设置与八种对比配置}
+
+定量实验覆盖 VoD~\cite{vod} 验证集 Car 类全部 4 段连续序列（\texttt{00}、\texttt{08}、\texttt{12}、\texttt{18}，1,296 帧）、3 种离群污染率与 8 种更新配置（$3\times8=24$ 组）。所有方法共享同一套公开 SMURF 三维检测框~\cite{smurf,radar}、无修改 MCTrack 关联~\cite{mc}与单扫 4D 雷达点云；真值 ID 仅用于离线评分。参考速度取真值框中心有限差分（内部 0.2 s 中心差分，端点 0.1 s 单侧差分），在 2 m 匈牙利匹配门限下于非出生帧计分。
+
+参数来自两类可追溯来源：多普勒噪声方差（约 $0.1007\,\mathrm{(m/s)^2}$，取整为 $r=0.10\,\mathrm{(m/s)^2}$）与过程噪声扫描在 \texttt{train.txt}（5,139 帧，与验证集 4 段序列 \texttt{00}: 544、\texttt{08}: 35、\texttt{12}: 434、\texttt{18}: 283 帧零重叠；开发期曾用验证集做诊断检查，不作盲测宣称）上标定；测角与门控参数为固定设计参数（$s=0.7^\circ$、$\tau=1.5$、$\ell=0.005$、$\alpha=0.05$、$\delta=0.10$、$b_i=u(A_i)^Tm$、$k_i=\min\{2\sqrt{u(A_i)^TPu(A_i)+r},4\,\mathrm{m/s}\}$）。在线运行采用先验截断配 $R=0$（$R>0$ 见第~\ref{sec:experiments}.6 节）；Schur 回写将 $P_+$ 钳制于 $[0.05\,\mathrm{(m/s)^2},P]$。Clean 与 1\% 工况使用单一共享种子（\texttt{20261225}）在方法循环前注入 $\pm30$ m/s 脉冲；5\% 工况另对 Full、Radial 与 Huber IRLS 增跑两个全量验证种子（\texttt{20261226} 与 \texttt{20261227}，见第~\ref{sec:experiments}.5 节）。核心配置与实现位于 \texttt{configs/vod.yaml}、\texttt{configs/sjtu.yaml}、\texttt{src/fusion/selective.py} 与 \texttt{src/fusion/update.py}。表~\ref{tab:modes}列出八种配置。
+
+\begin{table}[t]
+  \centering\footnotesize
+  \caption{八种对比方法及闭环回写协议。}
+  \label{tab:modes}
+  \begin{tabularx}{\columnwidth}{@{}llX@{}}
+    \toprule
+    方法 & 代码标识 & 更新与回写区别\\\midrule
+    Host & \texttt{A\_open} & 原始宿主，无多普勒更新\\
+    Gaussian & \texttt{B\_cl} & 未截断高斯 KF\\
+    Clip-KF & \texttt{C1\_cl} & 先验截断后 KF\\
+    Huber IRLS & \texttt{C2\_cl} & 八步 Huber 迭代重加权\\
+    Frozen & \texttt{T1\_frozen} & 仅离线输出，不回写宿主\\
+    Vel.\ feedback & \texttt{T2\_semi} & 仅回写速度均值，位置/协方差不变\\
+    Radial & \texttt{T3b\_rad} & 仅径向通道，耦合均值与 Schur 回写\\
+    Full & \texttt{T3b\_full} & 双通道，耦合均值与 Schur 回写\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{干净精度、跟踪指标与 CPU 耗时}
+
+跟踪指标采用 HOTA~\cite{hota} 与 CLEAR（MOTA、IDS），其中 HOTA 沿用上游基准~\cite{radar}的二维\emph{中心距离}相似度 $\max(0,1-\Delta_{\rm xy}/4)$（$\Delta_{\rm xy}$ 单位 m，非官方三维框 IoU 榜 HOTA），MOTA/IDS 门限 2 m。表~\ref{tab:ordinary}汇总干净工况各自匹配样本结果（独立归档重算在 $10^{-9}$ 内复现全部 24 组速度与共同样本不确定度指标；TrackEval HOTA 原样保留归档数值，未重新运行 TrackEval）。
+
+\begin{table}[t]
+  \centering\footnotesize
+  \caption{干净工况正式评测（RMSE：m/s；HOTA/MOTA：\%；耗时：ms/目标）。}
+  \label{tab:ordinary}
+  \begin{tabular}{@{}lrrrrr@{}}
+    \toprule
+    方法 & RMSE & HOTA & MOTA & IDS & ms\\\midrule
+    Host & 0.901 & 54.097 & 39.338 & 11 & 0.01\\
+    Gaussian & 3.464 & 52.871 & 39.198 & 15 & 0.10\\
+    Clip-KF & 0.811 & 54.189 & 39.292 & 11 & 0.13\\
+    Huber IRLS & 0.723 & 54.239 & 39.315 & 10 & 0.15\\
+    Frozen & 0.772 & 54.097 & 39.338 & 11 & 1.64\\
+    Vel.\ feedback & 0.775 & 54.233 & 39.361 & 10 & 1.64\\
+    Radial & 0.774 & 54.239 & 39.315 & 10 & 0.83\\
+    Full & 0.773 & 54.239 & 39.315 & 10 & 1.68\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+在各自有效匹配样本上，Full 将 Host 速度 RMSE 从 0.901 降至 0.773~m/s（非配对口径；严格配对的共同样本降幅见第~\ref{sec:experiments}.5 节），中心距离 HOTA 由 54.097\% 升至 54.239\%，IDS 从 11 降至 10。两项客观对比同样明确：八步 Huber IRLS 取得最低点估计 RMSE（0.723 m/s），且 Full（0.773 m/s）与 Radial（0.774 m/s）几乎重合。归档单目标多普勒阶段调用耗时分布（干净工况 2,175 次非出生计时，不含宿主跟踪、I/O、聚类与计分）为：Full 均值 1.680 ms（中位 0.413 ms、P95 6.473 ms、最大 59.073 ms）；Radial 均值 0.833 ms（中位 0.405 ms、P95 2.656 ms、最大 4.978 ms）；Huber IRLS 均值 0.147 ms（中位 0.139 ms、P95 0.234 ms、最大 0.932 ms）。上述数据为归档计时分布，非重新受控端到端时延基准。
+
+\subsection{多普勒离群污染鲁棒性}
+
+表\ref{tab:corruption}与图\ref{fig:results}给出 0\%、1\% 与 5\% 污染下对比结果。未截断 Gaussian 在干净点云即退化至 3.464 m/s，1\% 与 5\% 污染下发散至 9.659 与 15.102 m/s。Clip-KF 阻止了灾难性发散，但在 5\% 下仍升至 1.708 m/s。Full、Radial 与 Huber IRLS 将 5\% RMSE 稳定在 0.810--0.832 m/s；Radial（0.821）与 Huber IRLS（0.810）略优于 Full（0.832），反映稀疏单雷达放开差分通道时的轻微额外敏感度。
+
+\begin{table}[t]
+  \centering\footnotesize
+  \caption{三组污染工况速度 RMSE（m/s，各自有效匹配样本）。}
+  \label{tab:corruption}
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    方法 & Clean & 1\% & 5\%\\\midrule
+    Host & 0.901 & 0.901 & 0.901\\
+    Gaussian & 3.464 & 9.659 & 15.102\\
+    Clip-KF & 0.811 & 1.305 & 1.708\\
+    Huber IRLS & 0.723 & 0.758 & 0.810\\
+    Frozen & 0.772 & 0.782 & 0.820\\
+    Vel.\ feedback & 0.775 & 0.783 & 0.838\\
+    Radial & 0.774 & 0.783 & 0.821\\
+    Full & 0.773 & 0.784 & 0.832\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_vod_results_zh.pdf}
+  \caption{VoD 全量验证集在不同多普勒离群率下的三项核心指标：（a）各自有效匹配样本速度 RMSE（未截断 Gaussian 发散至 3.46 / 9.66 / 15.10 m/s，超出纵轴）；（b）共同样本配对二维高斯 NLL（$N=1,947$ / $1,934$ / $1,866$），Full 在全部三组工况均取得最低 NLL；（c）经验 95\% 置信椭圆覆盖率及名义 95\% 参考虚线。}
+  \label{fig:results}
+\end{figure*}
+
+\subsection{分支占比、径向/横向分解与闭环回写消融}
+
+干净工况 Full 共输出 2,297 条记录（122 出生 + 2,175 非出生更新），分支占比为：双通道（\texttt{socp\_2ch}）475/2,175 = 21.84\%，径向分支 1,577/2,175 = 72.51\%（1,399 \texttt{rad\_fb} + 178 \texttt{n1\_rad}），零更新（\texttt{no\_upd}）123/2,175 = 5.66\%。对比 Frozen、Velocity feedback、Radial 与 Full 可观察到三类描述性特征：
+\begin{itemize}
+  \item \emph{单雷达窄角径向主导}：VoD 仅装单颗前视雷达，中远距车辆弧跨较窄，信息集中于 $Q$，径向均值通道贡献了几乎全部总体 RMSE 降幅。
+  \item \emph{449 个激活共同帧上的横向残差分解}：区别于上述 475 条激活输出，共 449 个干净共同匹配目标时刻满足 Full 双通道激活（\texttt{socp\_2ch}，$T>h,f>0$）。按里程计平面内真值中心视线正交分解速度误差（仅用于计分）：Full 平面 0.482 m/s（径向 0.353、横向 0.328、NLL 2.007）；Radial 平面 0.494 m/s（径向 0.350、横向 0.348、NLL 2.096）；Huber IRLS 平面 0.456 m/s（径向 0.343、横向 0.301、NLL 1.079）。Full 相对 Radial 降低了该子集观测横向 RMSE（0.328 对比 0.348 m/s），径向略高（0.353 对比 0.350 m/s），Huber IRLS 各分量仍更低。由于子集由 Full 自身激活筛选且各模式闭环反馈不同，该比较属描述性结果而非因果消融或真角宽认证（且检测框扇角 $D_{\rm box}$ 不同于真实视线角跨）。
+  \item \emph{回写层次}：Frozen RMSE 0.772 m/s 且跟踪同 Host；Vel.\ feedback（\texttt{T2\_semi}）RMSE 0.775 m/s、HOTA 54.233\%；Full 同步耦合交叉协方差位置修正与 Schur 协方差回写。
+\end{itemize}
+
+\subsection{共同样本配对高斯 NLL 与不确定度包络}
+
+取八种方法在各工况内共同匹配交集，得 $N=1,947$（Clean）、$N=1,934$（1\%）与 $N=1,866$（5\%）严格配对样本。对速度残差 $e_j\in\mathbb R^2$ 与代理协方差 $P_j\succ0$，计算二维高斯 NLL（nats/sample）与名义 95\% 椭圆面积（$\mathrm{(m/s)^2}$）：
+\begin{equation}\label{eq:nll}
+\begin{aligned}
+\operatorname{NLL}_j&=\frac{1}{2}\left[2\log(2\pi)+\log\det P_j+e_j^TP_j^{-1}e_j\right],\\
+\operatorname{Area}_{95,j}&=\pi\chi^2_{2,0.95}\sqrt{\det P_j},
+\end{aligned}
+\end{equation}
+并统计经验覆盖率 $e_j^TP_j^{-1}e_j\le\chi^2_{2,0.95}\approx5.9915$（表\ref{tab:paired}）。
+
+\begin{table*}[t]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{4.2pt}
+  \caption{三组污染工况共同样本配对指标（RMSE：m/s；NLL：nats/sample；面积：$(\mathrm{m/s})^2$；覆盖率：\%）。加粗标示各工况最低 NLL。}
+  \label{tab:paired}
+  \begin{tabular}{@{}l rrrr @{\hspace{9pt}} rrrr @{\hspace{9pt}} rrrr@{}}
+    \toprule
+    & \multicolumn{4}{c}{Clean ($N=1,947$)} & \multicolumn{4}{c}{1\% 离群 ($N=1,934$)} & \multicolumn{4}{c}{5\% 离群 ($N=1,866$)}\\
+    \cmidrule(lr){2-5}\cmidrule(lr){6-9}\cmidrule(l){10-13}
+    方法 & RMSE & NLL & 面积 & 覆盖率 & RMSE & NLL & 面积 & 覆盖率 & RMSE & NLL & 面积 & 覆盖率\\\midrule
+    Host & 0.887 & 2.324817 & 50.564 & 99.18 & 0.884 & 2.322929 & 50.709 & 99.17 & 0.891 & 2.326989 & 51.548 & 99.14\\
+    Gaussian & 3.465 & 12.675615 & 7.636 & 74.73 & 9.662 & 33.736197 & 7.887 & 60.86 & 15.106 & 134.315255 & 9.387 & 39.28\\
+    Clip-KF & 0.812 & 3.086300 & 7.583 & 80.33 & 1.308 & 3.223170 & 7.718 & 79.68 & 1.724 & 3.399384 & 7.861 & 77.76\\
+    Huber IRLS & 0.723 & 2.507746 & 7.574 & 81.77 & 0.758 & 2.517015 & 7.638 & 81.70 & 0.812 & 2.598419 & 7.830 & 80.98\\
+    Frozen & 0.762 & 2.285233 & 50.564 & 99.38 & 0.773 & 2.289381 & 50.709 & 99.38 & 0.815 & 2.314986 & 51.548 & 99.36\\
+    Vel.\ feedback & 0.773 & 2.284399 & 49.492 & 99.38 & 0.783 & 2.289365 & 49.630 & 99.38 & 0.839 & 2.320485 & 50.430 & 99.25\\
+    Radial & 0.774 & 2.284109 & 49.492 & 99.38 & 0.783 & 2.288276 & 49.630 & 99.38 & 0.827 & 2.312804 & 50.430 & 99.25\\
+    Full & 0.773 & \textbf{2.263742} & 48.854 & 99.38 & 0.784 & \textbf{2.268902} & 48.992 & 99.38 & 0.834 & \textbf{2.299458} & 49.814 & 99.25\\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+表~\ref{tab:paired}给出各工况八方法共同交集上的严格配对对比。相对未修改 MCTrack 宿主，Full 在干净工况将速度 RMSE 从 0.887494 降至 0.773113~m/s（降低 12.89\%，$N=1,947$），1\% 污染下从 0.884272 降至 0.783646~m/s（11.38\%，$N=1,934$），5\% 污染下从 0.890528 降至 0.834391~m/s（6.30\%，$N=1,866$）。同时，Full 在全部三组污染率下均取得八种测试方法中最低的合并二维高斯 NLL（2.263742、2.268902、2.299458~nats/样本），相对 Host 降低 $-0.061$、$-0.054$、$-0.028$~nats，相对 Radial 降低 $-0.020$、$-0.019$、$-0.013$~nats，相对 Huber IRLS 降低 $-0.244$、$-0.248$、$-0.299$~nats，相对 Clip-KF 降低 $-0.823$、$-0.954$、$-1.100$~nats，相对未截断 Gaussian 降低 $-10.412$、$-31.467$、$-132.016$~nats。对式~\eqref{eq:nll}作分解可见协方差尺度在该严格适当评分规则中的作用：干净共同样本上 Huber IRLS 的 $\frac{1}{2}\log\det P_j$ 均值 $-1.492$、$\frac{1}{2}e_j^TP_j^{-1}e_j$ 均值 $+2.162$（前 1\% 共 20 样本贡献 $+0.537$~nats/样本；面积 $7.574\,\mathrm{(m/s)^2}$，覆盖率 81.77\%），而 Full 为 $+0.207$ 与 $+0.219$（前 1\% 贡献 $+0.097$；面积 $48.854\,\mathrm{(m/s)^2}$，覆盖率 99.38\%）。两种代理均未校准至名义 95\%，故较低 NLL 体现特定协方差代理下的评分优势，而非精确密度校准或方向 MSE 占优。在原种子共同样本上，Huber IRLS 点估计 RMSE 更低（干净 0.723 对比 0.773、1\% 0.758 对比 0.784、5\% 0.812 对比 0.834~m/s），Radial 在干净几乎持平（0.774~m/s）并于 1\%（0.783）与 5\%（0.827）略低于 Full。
+
+\emph{样本流失、序列集中度与探索性不确定度。}共同交集在 Clean 排除各模式 1--7 个匹配（1\% 排除 1--19，5\% 排除 1--87，主因未截断 Gaussian 在 5\% 失配 86 个）。剔除 Gaussian 的两两交集敏感性（$N=1,951$--$1,953$）保持全部符号与量级一致（如 Clean Full$-$Radial：RMSE $-0.000651$ m/s、NLL $-0.020305$；5\% Full$-$IRLS：RMSE $+0.021864$ m/s、NLL $-0.265157$）。需注意干净共同样本高度集中于少数序列：\texttt{00}: 1,259、\texttt{08}: 0、\texttt{12}: 683、\texttt{18}: 5（仅 3 段有样本）。表~\ref{tab:uncertainty}报告全枚举 256 次整序列簇重采样（剔除全空抽样 $\{08,08,08,08\}$ 后剩 255 次）的\emph{探索性经验 2.5/97.5 分位区间}，非名义总体 95\% 置信区间。全部三组工况 Full$-$Radial 的 RMSE 区间均跨零，Full$-$IRLS 的 NLL 区间大幅跨零（留一序列分析：剔除 \texttt{12} 使 Clean Full$-$IRLS NLL 差值反转为 $+0.248$ nats，剔除 \texttt{00} 为 $-1.116$ nats），故合并排序不支持对 Radial（RMSE）或 Huber IRLS（NLL）的总体优效宣称。
+
+\begin{table*}[t]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{5pt}
+  \caption{探索性整序列簇重采样配对差值（Full 减对比方法；256 次全枚举中 255 次非空，2.5/97.5 经验分位，非名义总体 95\% 置信区间）。}
+  \label{tab:uncertainty}
+  \begin{tabular}{@{}llrr@{}}
+    \toprule
+    工况 & 对比 & $\Delta$RMSE [p2.5, p97.5] (m/s) & $\Delta$NLL [p2.5, p97.5] (nats)\\\midrule
+    Clean & Full $-$ Host & $-0.114$ [$-0.169$, $-0.112$] & $-0.061$ [$-0.086$, $-0.047$]\\
+    Clean & Full $-$ Radial & $-0.001$ [$-0.066$, $+0.002$] & $-0.020$ [$-0.050$, $-0.019$]\\
+    Clean & Full $-$ Huber IRLS & $+0.050$ [$+0.049$, $+0.485$] & $-0.244$ [$-1.154$, $+4.100$]\\
+    1\% & Full $-$ Host & $-0.101$ [$-0.169$, $-0.097$] & $-0.054$ [$-0.077$, $-0.042$]\\
+    1\% & Full $-$ Radial & $+0.001$ [$-0.066$, $+0.003$] & $-0.019$ [$-0.050$, $-0.019$]\\
+    1\% & Full $-$ Huber IRLS & $+0.026$ [$-0.015$, $+0.485$] & $-0.248$ [$-1.155$, $+4.100$]\\
+    5\% & Full $-$ Host & $-0.056$ [$-0.139$, $-0.055$] & $-0.028$ [$-0.057$, $-0.021$]\\
+    5\% & Full $-$ Radial & $+0.008$ [$-0.045$, $+0.010$] & $-0.013$ [$-0.049$, $-0.007$]\\
+    5\% & Full $-$ Huber IRLS & $+0.023$ [$-0.020$, $+0.500$] & $-0.299$ [$-1.284$, $+4.024$]\\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\emph{5\% 污染三种子复现实验（独立三方法共同样本，$N=1,952$）。}为检验 5\% 离群工况下的随机化敏感性，我们在保持全部冻结参数与公开 SMURF 检测不变前提下，使用两个新种子（\texttt{20261226} 与 \texttt{20261227}，各 1,296 帧）对 Full、Radial 与 Huber IRLS 执行全量推理（未重跑 TrackEval）。更换种子同时改变高斯拆分与 5\% $\pm30$ m/s 脉冲流，故属随机种子重复实验而非纯污染因果对照。表~\ref{tab:replicates}汇报各自三方法共同匹配交集（每组 $N=1,952$，跨种子键集合不尽相同，与表~\ref{tab:paired}的八方法 $N=1,866$ 队列严格区分）及原始种子 \texttt{20261225} 的重聚合结果；Clean 与 1\% 仍为单种子（\texttt{20261225}）。图~\ref{fig:diag}(b)直观展示 RMSE 对比。
+
+\begin{table*}[t]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{5.2pt}
+  \caption{VoD 5\% 污染三种子复现结果（独立三方法共同交集 $N=1,952$，与表~\ref{tab:paired}的八方法 $N=1,866$ 队列严格区分）。加粗标示每组种子最低 NLL。}
+  \label{tab:replicates}
+  \begin{tabular}{@{}llrrrrr@{}}
+    \toprule
+    种子 & 来源 & 方法 & $N$ & RMSE (m/s) & NLL (nats) & 面积 / 覆盖率 (\%)\\\midrule
+    20261225 & 归档重聚合 & Full & 1,952 & 0.832 & \textbf{2.297153} & 48.756 / 99.28\\
+    20261225 & 归档重聚合 & Radial & 1,952 & 0.821 & 2.308506 & 49.392 / 99.28\\
+    20261225 & 归档重聚合 & Huber IRLS & 1,952 & 0.810 & 2.562310 & 7.671 / 80.99\\\midrule
+    20261226 & 全量新运行 & Full & 1,952 & 0.838 & \textbf{2.299617} & 48.787 / 99.13\\
+    20261226 & 全量新运行 & Radial & 1,952 & 0.830 & 2.313481 & 49.418 / 99.13\\
+    20261226 & 全量新运行 & Huber IRLS & 1,952 & 1.088 & 4.913934 & 7.709 / 81.20\\\midrule
+    20261227 & 全量新运行 & Full & 1,952 & 0.835 & \textbf{2.296460} & 48.795 / 99.18\\
+    20261227 & 全量新运行 & Radial & 1,952 & 0.827 & 2.310496 & 49.392 / 99.18\\
+    20261227 & 全量新运行 & Huber IRLS & 1,952 & 1.301 & 5.932095 & 7.627 / 81.30\\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+全部结果均无筛选保留，呈现三项清晰特征：（1）Full 在全部三个种子上合并 NLL 最低（2.296460--2.299617，对比 Radial 2.308506--2.313481 与 Huber IRLS 2.562310--5.932095），并将 RMSE 保持在 0.832--0.838~m/s；（2）Radial 在\emph{全部三个}种子上的 RMSE 均低于 Full（0.821--0.830 对比 0.832--0.838 m/s），且在两个新种子的 Full 双通道激活子集上同样如此（\texttt{20261226}，$n=452$：Full 0.557 对比 Radial 0.505、Huber IRLS 0.457 m/s；\texttt{20261227}，$n=444$：Full 0.563 对比 Radial 0.516、Huber IRLS 0.469 m/s）；（3）Huber IRLS 在三个种子上的 RMSE 跨度达 0.810--1.301 m/s（两个新种子全样本最大误差分别为 30.209 与 29.502 m/s，全部如实保留）。由于三个种子共用同一套四段不均衡验证序列，上述结果反映随机化敏感性而非总体方差估计。
+
+\subsection{受控单步、门控与独立数值诊断}
+
+以下五项受控诊断独立于 VoD 在线跟踪器检验理论与数值构件。在表~\ref{tab:pos_budget}--\ref{tab:bounded_corrupt}、图~\ref{fig:diag}(a) 及下文叙述中，记 $f_{\rm num}:=f(g_{\rm num},w_{\rm num})$ 为运行时近似求解器所返回候选解的目标值（按容差 \texttt{tol=1e-9} 核验），并将 $f^*$ 严格保留给问题~\eqref{eq:program} 的精确理论最优值。返回零候选（$f_{\rm num}=0$）本身不自动证明 $f^*=0$（除非由命题~\ref{prop:positive} 独立判定）；正的容差可行候选则展示了数值非退化性，不构成精确全局最优性认证。
+
+\emph{（1）离群预算保守性（$R>0$ 对比 $R=0$）。}固定 $n=5,D=10^\circ$ 与一个通过门控的 $A$，抽样 100,000 次独立 $(B,e,\epsilon)$。注入 1\% 离群（$-51.8$ m/s）时，未截断更新恶化至 4.518 m/s；先验截断配 $R=0$ 降至 0.995 m/s；代入式~\eqref{eq:budget}最坏有界预算 $R>0$ 时因线性截断斜率压过命题~\ref{prop:positive}信号斜率而触发零增益回退（$f_{\rm num}=0$，先验 RMSE 1.415 m/s；经验最大误差特征值 1.0055 对比总体 1.0000）。该保守性解释了在线跟踪中先验截断配合 $R=0$ 与径向回退的工程组合。
+
+\emph{（2）合法正预算（$R>0$）干净截尾单步检验（9 组，900,000 次抽样）。}为检验 $R>0$ 时的非退化性，固定 $n=5$、$P=\operatorname{diag}(0.2,1.5)$、$m=(0,0)^T$、$r=0.1$、$s=0.7^\circ$、$\tau=1.5$、等距真角 $D\in\{3^\circ,15^\circ,60^\circ\}$、截断半宽 $k=z\sqrt{1.5+0.1}$（$z\in\{2,4,6\}$）及固定 $A=\theta$（全部 9 组满足 $L\le\lambda$），每组独立抽取 100,000 次 $(B,e,\epsilon)$（种子序列 $[20261227,D\text{-idx},z\text{-idx}]$）。解析高斯截尾界 $R_{\rm tail}^2=n\cdot 4(1.5+r)\phi_N(z)/z^3$（推导见附录~\ref{app:clip}）在全部 9 组上均严格高于精确解析高斯截尾矩；$6\sigma$ 尾部事件极为罕见（100,000 次内未出现），由解析不等式而非零次观测支撑非零 $R$。表~\ref{tab:pos_budget}原样保留全部 9 组结果，图~\ref{fig:diag}(a)展示 4 组正候选情形下的横向（$90^\circ$）均方误差：3 组 $3^\circ$ 未过门控、2 组 $2\sigma$ 宽角返回零候选/回退（$f_{\rm num}=0$，$\lambda_{\min}(\text{界}-\text{经验 MSE})$ 出现如 $-0.00659$、$-0.01460$ 的小幅负值属正常蒙特卡洛涨落）；$D\in\{15^\circ,60^\circ\}$ 且 $z\in\{4,6\}$ 的 4 组获得正的容差核验候选（$f_{\rm num}=0.019196$--$0.074034$）、正安全裕度（$+0.01976$ 至 $+0.04111$）及 $0^\circ/90^\circ$ 双轴同步 MSE 降幅（$60^\circ,6\sigma$ 横向达 $-0.77754\pm0.00361\,\mathrm{(m/s)^2}$）。该干净截尾研究不含外部污染，不检验门控条件 $1-\delta$ 覆盖率或闭环跟踪。
+
+\begin{table*}[t]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{4.0pt}
+  \caption{合法正预算（$R>0$）干净截尾受控单步诊断（$A=\theta$ 固定，无外部污染，每组 100,000 次共 900,000 次；原样保留含 5 组零候选 $f_{\rm num}=0$ 在内的全部 9 组结果）。}
+  \label{tab:pos_budget}
+  \begin{tabular}{@{}rrrrrrrr@{}}
+    \toprule
+    $D$ ($^\circ$) & $z$ ($\sigma$) & $R$ & 门控 / $L$ & $f_{\rm num}$ & $\lambda_{\min}(\text{界}-\text{经验})$ & $\Delta\text{MSE}_{0^\circ}\pm\text{SE}$ & $\Delta\text{MSE}_{90^\circ}\pm\text{SE}$\\\midrule
+    3 & 2 & 0.464719 & Fail / 0.0000 & 0 & $-0.00659$ & $0$ & $0$\\
+    3 & 4 & 0.008180 & Fail / 0.0000 & 0 & $+0.00037$ & $0$ & $0$\\
+    3 & 6 & 3.000e-05 & Fail / 0.0000 & 0 & $-0.01460$ & $0$ & $0$\\
+    15 & 2 & 0.464719 & Pass / 0.0299 & 0 & $-0.00577$ & $0$ & $0$\\
+    15 & 4 & 0.008180 & Pass / 0.0299 & 0.019196 & $+0.02964$ & $-0.02981 \pm 0.00014$ & $-0.11257 \pm 0.00069$\\
+    15 & 6 & 3.000e-05 & Pass / 0.0299 & 0.074034 & $+0.04111$ & $-0.04320 \pm 0.00020$ & $-0.50791 \pm 0.00378$\\
+    60 & 2 & 0.464719 & Pass / 0.4364 & 0 & $-0.00472$ & $0$ & $0$\\
+    60 & 4 & 0.008180 & Pass / 0.4364 & 0.030527 & $+0.01976$ & $-0.01973 \pm 0.00009$ & $-0.20530 \pm 0.00094$\\
+    60 & 6 & 3.000e-05 & Pass / 0.4364 & 0.065264 & $+0.02706$ & $-0.03124 \pm 0.00014$ & $-0.77754 \pm 0.00361$\\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\emph{（3）有界外部污染受控单步检验（12 组，1,200,000 次抽样）。}沿用上述固定 $A=\theta$ 条件模型（$n=5$、$P=\operatorname{diag}(0.2,1.5)$、$m=(0,0)^T$、$r=0.1$、$s=0.7^\circ$、$\tau=1.5$），在 $D\in\{15^\circ,60^\circ\}$、$z\in\{4,6\}$ 与 $\pi\in\{10^{-6},10^{-4},10^{-2}\}$ 上注入独立 Bernoulli($\pi$) 对称有界 $\pm1$~m/s 扰动（每组 100,000 次，共 1,200,000 次；种子 \texttt{20261227}）。由标量截断 1-Lipschitz 性质与条件 $L^2$ 三角不等式（附录~\ref{app:clip}），$R=R_{\rm tail}+\sqrt{n\pi}$ 构成合法正预算（因 $m=0$ 固定 $b_i=0$ 且扰动在给定 $A$ 下独立于 $B$，满足因子化预算前提）。表~\ref{tab:bounded_corrupt}原样保留全部 12 组及实际污染发生次数：全部 4 组 $\pi=10^{-6}$ 返回正的容差核验候选（$f_{\rm num}=0.009675$--$0.062070$）、正安全裕度（$+0.00934$ 至 $+0.04161$）与双轴同步 MSE 下降（$60^\circ,6\sigma$ 横向达 $-0.72928\pm0.00336\,\mathrm{(m/s)^2}$）；其余 8 组（$\pi\in\{10^{-4},10^{-2}\}$）返回零候选/回退（$f_{\rm num}=0$，含如 $-0.01460$ 的有限样本涨落）。稀有污染次数自然波动（$60^\circ,4\sigma,\pi=10^{-6}$ 为 0 次）。本合成实验仅检验模型内有界污染行为，不代表真实雷达多径、门控条件覆盖率、闭环保证或 VoD 正预算激活验证。
+
+\begin{table*}[t]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{3.6pt}
+  \caption{有界外部污染受控单步诊断（$\pm1$~m/s Bernoulli($\pi$)，$R=R_{\rm tail}+\sqrt{n\pi}$，$A=\theta$ 固定，每组 100,000 次共 1,200,000 次；原样保留含 8 组零候选 $f_{\rm num}=0$ 在内的全部 12 组）。}
+  \label{tab:bounded_corrupt}
+  \begin{tabular}{@{}rrrrrrrrr@{}}
+    \toprule
+    $D$ ($^\circ$) & $z$ ($\sigma$) & $\pi$ & 污染数 & $R$ & $f_{\rm num}$ & $\lambda_{\min}(\text{界}-\text{经验})$ & $\Delta\text{MSE}_{0^\circ}\pm\text{SE}$ & $\Delta\text{MSE}_{90^\circ}\pm\text{SE}$\\\midrule
+    15 & 4 & $10^{-6}$ & 2 & 0.010416 & 0.009675 & $+0.02110$ & $-0.02158 \pm 0.00010$ & $-0.06437 \pm 0.00039$\\
+    15 & 4 & $10^{-4}$ & 61 & 0.030541 & 0 & $+0.00037$ & $0$ & $0$\\
+    15 & 4 & $10^{-2}$ & 5021 & 0.231787 & 0 & $-0.01460$ & $0$ & $0$\\
+    15 & 6 & $10^{-6}$ & 2 & 0.002266 & 0.062070 & $+0.04161$ & $-0.04368 \pm 0.00020$ & $-0.43400 \pm 0.00298$\\
+    15 & 6 & $10^{-4}$ & 44 & 0.022391 & 0 & $+0.00027$ & $0$ & $0$\\
+    15 & 6 & $10^{-2}$ & 4996 & 0.223637 & 0 & $-0.00039$ & $0$ & $0$\\
+    60 & 4 & $10^{-6}$ & 0 & 0.010416 & 0.012770 & $+0.00934$ & $-0.00948 \pm 0.00004$ & $-0.07500 \pm 0.00034$\\
+    60 & 4 & $10^{-4}$ & 64 & 0.030541 & 0 & $-0.00298$ & $0$ & $0$\\
+    60 & 4 & $10^{-2}$ & 4994 & 0.231787 & 0 & $-0.00490$ & $0$ & $0$\\
+    60 & 6 & $10^{-6}$ & 1 & 0.002266 & 0.061164 & $+0.02695$ & $-0.03103 \pm 0.00014$ & $-0.72928 \pm 0.00336$\\
+    60 & 6 & $10^{-4}$ & 51 & 0.022391 & 0 & $-0.00101$ & $0$ & $0$\\
+    60 & 6 & $10^{-2}$ & 4940 & 0.223637 & 0 & $-0.00262$ & $0$ & $0$\\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_diagnostics_zh.pdf}
+  \caption{受控正预算与多种子复现诊断：（a）合法正 $R$ 干净截尾单步诊断 9 组中 4 组正候选（$f_{\rm num}>0$）情形的横向（$90^\circ$）均方误差（其余 5 组返回零候选 $f_{\rm num}=0$，完整结果见表~\ref{tab:pos_budget}）；（b）VoD 5\% 污染下独立三方法共同样本（$N=1,952$）三种子速度 RMSE 对比，直观呈现 Radial 相对 Full 的微弱一致优势及 Huber IRLS 的种子敏感性。}
+  \label{fig:diag}
+\end{figure*}
+
+\emph{（4）条件几何门控数值诊断（1,600 次抽样）。}保持冻结 \texttt{src/fusion/selective.py} 不变（种子 \texttt{20261227}、$n=5$、$D=10^\circ$、$s=0.7^\circ$、$\tau=1.5$、$\ell=0.005$、$\alpha=0.05$、$\delta=0.10$），在 $0^\circ,2^\circ,5^\circ,10^\circ$ 四组等距方位角下各经逆生存函数生成 400 次条件样本 $T\mid T>h$（全部 1,600 次保留不重抽）。表~\ref{tab:gate_diag}将经验覆盖率 $L\le\lambda$ 与由单调生存根 $T_{\rm crit}$ 计算的精确条件事件概率对照：全部弱几何（$\lambda\le\ell$）误放率 $\le0.05$，且全部 1,600 次样本分类与临界 $T$ 事件零分歧（0 差异）。$10^\circ$ 观测覆盖率 \textbf{344/400（86.00\%）}低于 90\%，对应精确事件概率 \textbf{90.3934\%}（二项下尾概率 $0.002925$），原样保留作罕见有限样本涨落不予重抽；双侧求根残差（$[-1.39\times10^{-11},\,1.40\times10^{-11}]$）不构成单侧浮点下界或下溢认证。
+
+\emph{（5）独立数值交叉核验（54 组，216 次启动）。}因当前环境未安装内点锥求解器（缺失包清单见复现元数据），我们采用 SciPy SLSQP（\texttt{ftol=1e-12}、\texttt{maxiter=500}）直接对四变量 $(g_m,g_d,w_m,w_d)$ 约束问题执行独立数值交叉核验（不调用运行时一维闭式消元）。预设网格覆盖 $n\in\{2,5,20\}$、$D\in\{3^\circ,15^\circ,60^\circ\}$、$x\in\{0.01,0.5\}\min(S_*,n/2)$ 与 $R\in\{0,0.001,0.05\}$（$P=\operatorname{diag}(0.2,1.5)$、$m=(8,3)^T$、$r=0.1$、$s=0.7^\circ$、$\tau=1.5$），每组 4 个初值（共 216 次尝试，耗时 21.72 s）。运行时求解器在 31/54 组返回正 $f_{\rm num}$（含 13 组 $R>0$），最小约束残差为 $-1.7602\times10^{-16}$，最大目标重算差为 $1.3878\times10^{-17}$。SLSQP 全部尝试中 24/216 返回非成功状态、17/216 未通过 $-10^{-9}$ 残差核验（两类存在重叠，均未剔除）；跨全部 216 次尝试相对运行时候选的最大数值改进仅为 $2.72\times10^{-11}$（$2.71815\times10^{-11}$，出现于带容差量级违规的理论零收益点）。该核验属局部非线性搜索对照，不构成内点锥求解，亦不证明全局最优间隙不超过 $2.72\times10^{-11}$。
+
+\begin{table*}[t]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{4.8pt}
+  \caption{受控条件几何门控数值诊断（种子 \texttt{20261227}，每组 400 次 $T\mid T>h$，全部 1,600 次保留；有限样本诊断，非证明或实车检验）。}
+  \label{tab:gate_diag}
+  \begin{tabular}{@{}rrrrrrr@{}}
+    \toprule
+    角跨 ($^\circ$) & 真实 $\lambda$ & 门控率 $\Pr_\theta(\mathcal A)$ & 观测 $L\le\lambda$ & 精确条件概率 & 分类分歧 & 最大 $|$残差$|$\\\midrule
+    0 & 0.000000 & $1.64\times10^{-5}$ & 362/400 (90.50\%) & 90.0000\% & 0 & $1.49\times10^{-12}$\\
+    2 & 0.000761 & $2.92\times10^{-4}$ & 359/400 (89.75\%) & 90.0326\% & 0 & $1.75\times10^{-12}$\\
+    5 & 0.004757 & 0.04143 & 365/400 (91.25\%) & 90.1183\% & 0 & $1.79\times10^{-12}$\\
+    10 & 0.018998 & 0.90178 & 344/400 (86.00\%) & 90.3934\% & 0 & $1.40\times10^{-11}$\\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\subsection{SJTU 四模态实车异构融合实验}
+
+对应图\ref{fig:pipeline}上层架构，我们在包含八路环视 4D 雷达、三路三维 LiDAR、两路前向鱼眼 UYVY 相机与间歇 GNSS 的 SJTU 实车序列上运行完整管线：点云经外参变换、0.25 m 体素降采样、裁剪与二维 DBSCAN 聚类；4D CV 跟踪器融合簇中心几何距离与鱼眼重投影 HSV 直方图 Hellinger 距离执行匈牙利关联、位置 KF 更新与扩展簇框内多雷达 Full 速度融合。
+
+全序列 339 帧（5 Hz，67.8 s）三组配置对比见表\ref{tab:sjtu}：LRC 中鱼眼外观改变 52 次跨帧关联，八路雷达执行 6,580 次速度更新，三模式串行总耗时 209.38 s（含解码、聚类与隐私模糊视频编码）。三路 LiDAR（60 ms 门限）与两路相机（40 ms 门限）相对主雷达最大绝对时间偏差为 37.6222 ms，雷达间容差 25 ms，247 个有效帧用 0.5 s 因果 GNSS 保持补偿自车纵速。由于缺乏三维真值标注（LiDAR 目录 \texttt{0/1/2} 经双鱼眼投影核对暂对应右/左/前），表\ref{tab:sjtu}定性验证异构关联与多雷达测速的稳定协同。
+
+\begin{table}[t]
+  \centering\footnotesize
+  \caption{SJTU 实采序列（339 帧）跨模态交互统计。}
+  \label{tab:sjtu}
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    模式 & 雷达更新次数 & 关联改变次数 & 新生轨迹\\\midrule
+    L & 0 & 0 & 1640\\
+    LR & 6582 & 0 & 1634\\
+    LRC & 6580 & 52 & 1637\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{结论与展望}
+\label{sec:conclusion}
+
+本文建立选择性双通道多普勒速度融合框架，以精确二阶锥增益设计与条件方向风险证书（定理\ref{thm:transfer}--\ref{thm:global}）替代启发式角宽门控与无正则反演。在 VoD 验证集八方法共同样本上，该方法相对未修改 MCTrack 宿主将速度 RMSE 分别降低 12.89\%（干净，$N=1,947$）、11.38\%（1\%，$N=1,934$）与 6.30\%（5\%，$N=1,866$），并在全部三组污染率下取得八种测试方法中最低的合并二维高斯 NLL（2.263742、2.268902、2.299458~nats/样本）。在 5\% 污染三种子复现队列（$N=1,952$）中，Full 将 RMSE 稳定在 0.832--0.838~m/s 且每种子的 NLL 均最低（Huber IRLS 跨度 0.810--1.301~m/s）；受控正预算实验在干净截尾（4/9 组）与有界外部污染（4/12 组）下均验证了非退化双轴同步 MSE 下降。339 帧 SJTU 四模态实验进一步展示了异构关联与多雷达测速的协同运行。
+
+体现单雷达窄角场景下 RMSE 与 NLL 的内在权衡，Radial 在三个 5\% 种子上略微领先 Full 的 RMSE，Huber IRLS 在原种子队列上点估计 RMSE 更低。后续弥合理论与实车运行差距仍需推进三项技术任务：独立内点锥求解器全局最优间隙基准、截断卡方求根的单侧浮点下界认证，以及结合真实多径先验的合法正预算收紧（并辅以带真值多雷达环视宽角基准与闭环后验协方差校准）。
+
+\FloatBarrier
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\begin{appendices}
+\setlength{\abovedisplayskip}{2.6pt plus 0.8pt minus 0.8pt}
+\setlength{\belowdisplayskip}{2.6pt plus 0.8pt minus 0.8pt}
+\setlength{\abovedisplayshortskip}{1.5pt plus 0.5pt minus 0.5pt}
+\setlength{\belowdisplayshortskip}{1.5pt plus 0.5pt minus 0.5pt}
+\setlength{\jot}{1.2pt}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+
+\section{全局核心符号速查目录}
+\label{app:notation}
+
+表\ref{tab:notation}按正文首次引入顺序汇总全部核心符号。全文已消除同名辅助变量冲突：观测多普勒固定记为 $d\in\mathbb R^n$，射线方向记为 $\tilde g\in\mathbb R_+^2$，截断偏差记为 $e_d^H=d^H-d^0$，单点去偏视线误差记为 $e_{y,i}=y_i-u_i$。
+
+\begin{table*}[t]
+  \centering\footnotesize
+  \caption{全文核心符号速查目录（角度单位为 rad，速度单位为 m/s）。}
+  \label{tab:notation}
+  \begin{tabularx}{\textwidth}{@{}lllX@{}}
+    \toprule
+    符号 & 类型 / 维度 & 首次定义 & 物理与统计含义\\\midrule
+    $I_2,I_n,\mathbf1,J_m,H$ & 矩阵 / 向量 & 第~\ref{sec:prelim}.2 节 & 单位阵、全一向量、均值投影阵 $\mathbf1\mathbf1^T/n$ 与去均值投影阵 $I_n-J_m$\\
+    $v,m,e,P$ & $\mathbb R^2,\mathbb R^{2\times2}$ & 式~\eqref{eq:model} & 真实平面速度、先验均值、先验误差 $v-m$ 及先验二阶矩矩阵\\
+    $p_0,p,T_P$ & 正标量 & 第~\ref{sec:problem}.1 节 & $P$ 的最小/最大特征值及平方迹 $\operatorname{tr}(P^2)$\\
+    $n,\theta,u_i,U$ & $\mathbb N,\mathbb R^n,\mathbb R^2,\mathbb R^{n\times2}$ & 第~\ref{sec:problem}.1 节 & 关联回波点数（$n\ge2$）、真方位角、单位视线向量及真实视线矩阵\\
+    $d^0,d,\epsilon,r,\phi,\eta,s$ & $\mathbb R^n$，正标量 & 式~\eqref{eq:model} & 干净/实测多普勒、测速噪声与方差、实测方位角、高斯角噪与标准差\\
+    $Q,G_d,D,S,c_D,\lambda$ & $\mathbb R^{2\times2}$，标量 & 式~\eqref{eq:geometry} & 均值径向阵 $\bar u\bar u^T$、差分阵 $U^THU$、弧跨界、离差和、曲率系数、$\lambda_{\min}(U^TU)$\\
+    $C,S_*,s_*,\rho,c_0$ & 正标量 & 式~\eqref{eq:geom_consts} & 仅由 $(D,n,p_0)$ 决定的几何与迹包络常数\\
+    $\tau,\xi,A,B,t_A,t$ & 正标量，$\mathbb R^n$ & 式~\eqref{eq:fission} & 拆分比、辅助高斯噪声、检验/更新角分支及两分支方差\\
+    $\ell,\alpha,\delta,\nu,T,h,\mathcal A$ & 标量，事件 & 式~\eqref{eq:gate} & 最小几何门槛、误放/失误上限、自由度 $n-1$、角宽统计量、门控阈值与通过事件\\
+    $L,x$ & 非负标量 & 式~\eqref{eq:lower}--\eqref{eq:design_x} & 截断非中心卡方反演选后下界与截顶设计强度 $\min(L,S_*,n/2)$\\
+    $y_i,Y,C_i,\widehat Q,\widehat G_d$ & $\mathbb R^2,\mathbb R^{n\times2},\mathbb R^{2\times2}$ & 式~\eqref{eq:moments} & 更新分支乘性/减项去偏视线统计量及无偏双通道几何矩阵\\
+    $g=(g_m,g_d)^T,z_m,z_d,z_g$ & $\mathbb R_+^2,\mathbb R^2$ & 式~\eqref{eq:channels_ind}--\eqref{eq:channels} & 双通道增益向量、均值径向新息、差分新息与组合新息\\
+    $b_i,k_i,d^H,e_d^H,\widehat v_0,\widehat v_H$ & 标量，$\mathbb R^n,\mathbb R^2$ & 式~\eqref{eq:clip} & 截断中心与半宽、截断多普勒、偏差 $d^H-d^0$ 及干净/截断速度估计\\
+    $q_i,\pi_i,R,\Delta$ & 非负标量，$\mathbb R^2$ & 式~\eqref{eq:budget} & 干净截尾界、污染概率上限、总截断预算及新息偏移 $z_g(d^H)-z_g(d^0)$\\
+    $G_g,\Omega_g,\mathcal R_0,\mathcal R_H$ & $\mathbb R^{2\times2}$ & 式~\eqref{eq:riskgoal}，\eqref{eq:cleanidentity} & 组合真几何阵、干净新息二阶矩及干净/截断条件风险矩阵\\
+    $\zeta,\psi,\varphi,\beta(g),D_g,\mathcal B(g)$ & 标量 / 函数 & 式~\eqref{eq:beta}--\eqref{eq:dg}，\eqref{eq:transfer} & 高斯三角矩常数、干净角噪包络、截断扰动包络与总噪声代价\\
+    $K,w=(w_m,w_d)^T,W,\mathcal H(w)$ & $\mathbb R^{2\times2},\mathbb R_+^2,\mathbb R_+$ & 式~\eqref{eq:coupling}--\eqref{eq:harmonic} & $2\times2$ 耦合核、净改善权重、净改善阵与加权调和下界\\
+    $f,\tilde g,a,f_{\rm eff},P_{\rm base}$ & 标量，$\mathbb R_+^2,\mathbb R^{2\times2}$ & 式~\eqref{eq:program}--\eqref{eq:effective} & 保底改善系数、斜率射线方向、闭式径向增益与径向基准\\
+    \bottomrule
+  \end{tabularx}
+\end{table*}
+\FloatBarrier
+
+\section{视线几何夹逼、高斯拆分独立性与命题~\ref{prop:selection} 证明}
+\label{app:selection}
+
+\textbf{1. 式~\eqref{eq:geometry} 证明。}对 $U\in\mathbb R^{n\times2}$ 应用 Cauchy--Binet 公式得 $\det(U^TU)=\sum_{1\le i<j\le n}\sin^2(\theta_i-\theta_j)$。假设~\ref{as:fixed}下 $|\theta_i-\theta_j|\le D<\pi$，由 $\vartheta\mapsto\sin\vartheta/\vartheta$ 在 $(0,\pi)$ 上正且严格递减得 $\sin^2(\theta_i-\theta_j)\ge c_D(\theta_i-\theta_j)^2$；利用 $\sum_{i<j}(\theta_i-\theta_j)^2=n\|H\theta\|^2=nS$ 得 $\det(U^TU)\ge c_DnS$。又 $\lambda_{\max}(U^TU)\le\operatorname{tr}(U^TU)=n$（$S=0$ 时平凡，$S>0$ 时 $\lambda_{\max}(U^TU)>0$），故 $\lambda=\det(U^TU)/\lambda_{\max}(U^TU)\ge c_DS$。取单位向量 $q=(-\sin\bar\theta,\cos\bar\theta)^T$ 由 $\sin^2\vartheta\le\vartheta^2$ 得 $\lambda\le q^TU^TUq=\sum_{i=1}^n\sin^2(\theta_i-\bar\theta)\le S$。\hfill$\square$
+
+\textbf{2. 拆分独立性证明。}假设~\ref{as:noise}下 $(\eta,\xi)\sim N(0,s^2I_{2n})$ 联合高斯，$(A-\theta,B-\theta)=(\eta+\tau\xi,\eta-\tau^{-1}\xi)$ 交叉协方差为 $s^2I_n-\tau\tau^{-1}s^2I_n=0$，故 $A\perp B$。因 $(A,B)$ 仅依赖 $(\theta,\eta,\xi)\perp(e,\epsilon)$，故 $P_{A,B,e,\epsilon}=P_AP_BP_{e,\epsilon}$，即 $A\perp(B,e,\epsilon)$。条件于 $A$ 后 $B\sim N(\theta,tI_n)$ 各坐标独立，$(e,\epsilon)$ 保持 $(P,rI_n)$，一切 $\sigma(A)$-可测量固定。\hfill$\square$
+
+\textbf{3. 命题~\ref{prop:selection} 证明。}将秩 $\nu=n-1$ 投影阵 $H$ 正交对角化为 $OHO^T=\operatorname{diag}(I_\nu,0)$，令 $\tilde Z=t_A^{-1/2}O(A-\theta)\sim N(0,I_n)$，则 $T=\|HA\|^2/t_A\sim\chi^2_\nu(k_0)$（$k_0=S/t_A$）。（1）$\lambda\le\ell$ 时式~\eqref{eq:geometry}给 $k_0\le\ell/(c_Dt_A)$，由 $\chi^2_\nu(k)$ 关于 $k$ 的随机单调性（$k_1\le k_2\implies F_{\nu,k_1}(u)\ge F_{\nu,k_2}(u)$~\cite{lehmann2005}）与式~\eqref{eq:gate}得 $\Pr_\theta(\mathcal A)=1-F_{\nu,k_0}(h)\le\alpha$。（2）任意固定 $\theta$ 下 $\Pr_\theta(\mathcal A)>0$，条件于 $\mathcal A=\{T>h\}$ 时 $T$ 的 CDF 为 $G_{k_0}(u)=\frac{F_{\nu,k_0}(u)-F_{\nu,k_0}(h)}{1-F_{\nu,k_0}(h)}$（$u>h$）；概率积分变换知 $V=G_{k_0}(T)\sim\mathrm{Uniform}(0,1)$，故 $\Pr_\theta(V\le1-\delta\mid\mathcal A)=1-\delta$。在 $\{V\le1-\delta\}\cap\mathcal A$ 上 $k_0$ 属式~\eqref{eq:lower}可行集，故 $L\le c_Dt_Ak_0=c_DS\le\lambda$ 且 $x=\min(L,S_*,n/2)\le\lambda$。\hfill$\square$
+
+\emph{精确求根等价性（泊松混合 MLR）与浮点边界。}命题~\ref{prop:selection} 的精确下确界覆盖论证不依赖单调性。为证明精确算术下求根等价，将非中心卡方密度相对中心 $\chi^2_\nu(0)$ 的比值按泊松混合展开（$x>0$）：
+\[
+\frac{f_{\nu,k}(x)}{f_{\nu,0}(x)}=e^{-k/2}\sum_{j=0}^\infty\frac{(k/4)^j}{j!\,(\nu/2)_j}x^j,
+\]
+其中 $(\nu/2)_j=\Gamma(\nu/2+j)/\Gamma(\nu/2)$。记 $c_j^{(m)}:=e^{-k_m/2}(k_m/4)^j/[j!\,(\nu/2)_j]>0$，对 $k_2>k_1>0$ 有系数比 $c_j^{(2)}/c_j^{(1)}=e^{-(k_2-k_1)/2}(k_2/k_1)^j$ 随 $j$ 严格递增。对 $r(x)=f_{\nu,k_2}(x)/f_{\nu,k_1}(x)$ 求导并配对 $(i,j)$ 与 $(j,i)$ 得
+\[
+r'(x)=\frac{\sum_{i>j}(i-j)\bigl(c_i^{(2)}c_j^{(1)}-c_j^{(2)}c_i^{(1)}\bigr)x^{i+j-1}}{\bigl(\sum_{j=0}^\infty c_j^{(1)}x^j\bigr)^2}>0
+\]
+（$\forall x>0$；$k_1=0$ 时 $r(x)$ 为正常数非恒定幂级数，亦严格递增）。故 $\{f_{\nu,k}\}$ 满足严格单调似然比（MLR）~\cite{lehmann2005}。左截断 $x>h$ 仅乘以正常数 $S(h;k_1)/S(h;k_2)$（$S(u;k)=1-F_{\nu,k}(u)$），保持 $(h,\infty)$ 上严格 MLR。对任意固定 $T>h$：
+\begin{align*}
+&S(T;k_2)S(h;k_1)-S(T;k_1)S(h;k_2)\\
+&\quad=\int_T^\infty\!\!\int_h^T[r(x)-r(y)]f_{\nu,k_1}(x)f_{\nu,k_1}(y)\,dy\,dx>0,
+\end{align*}
+故截断生存比 $S_h(T;k):=S(T;k)/S(h;k)$ 关于 $k\ge0$ 严格递增，且 $k\to\infty$ 时极限为 $1$。因此在精确算术下，式~\eqref{eq:lower}在 $S_h(T;0)\ge\delta$ 时返回 $L=0$，否则返回 $\log S_h(T;k)-\log\delta=0$ 的唯一正根 $L=c_Dt_Ak^*$。
+
+实现 \texttt{src/fusion/selective.py}（第 102--149 行）先检验 $k=0$，再在对数生存差上用 \texttt{brentq} 求根（\texttt{xtol=1e-11}, \texttt{rtol=1e-11}, \texttt{maxiter=200}）。有限浮点容差为\emph{双侧}而非单侧认证下界；极端右尾 \texttt{c\_h >= 1.0} 时代码返回 $+1.0$，下溢情形可能退回 $L=0$。认证单侧浮点下界与刻画远右尾下溢行为仍为待解数值问题。
+
+\textbf{4. 不拆分共线偏差反例。}设 $\theta=0$（$\lambda=0$），$\phi=sZ$（$Z\sim N(0,I_n)$）。直接以 $T_0=\|HZ\|^2\sim\chi^2_{n-1}$ 筛选 $\{T_0>h_0\}$ 并复用 $\phi$（$t=s^2$）代入 $C_i$，沿 $q=(0,1)^T$ 有 $q^TC_iq=e^{2s^2}[\sin^2(sZ_i)-(1-e^{-2s^2})/2]$。由控制收敛与正交分解 $\|Z\|^2=T_0+n\bar Z^2$（$n\bar Z^2\sim\chi^2_1\perp T_0$，均值 $1$）得
+\begin{align*}
+\lim_{s\downarrow0}\frac{1}{s^2}\mathbb E\!\left[q^T\!\sum_{i=1}^n C_iq\;\middle|\;T_0>h_0\right]
+&=\mathbb E[\|Z\|^2-n\mid T_0>h_0]\\
+&=\mathbb E[T_0\mid T_0>h_0]+1-n\\
+&>0,
+\end{align*}
+因左截断均值 $\mathbb E[T_0\mid T_0>h_0]>n-1$（$n=5,h_0=9.488$ 时系数为 $+7.84$）。
+
+\section{引理~\ref{lem:clean} 的四项分解与四阶三角矩证明}
+\label{app:moments}
+
+以下期望均在假设~\ref{as:fixed}--\ref{as:noise}下条件于 $A$（因 $A\perp(B,e,\epsilon)$ 且 $g\ge0$ 对 $\sigma(A)$ 可测）。
+
+\subsection{无偏性与四项正交分解}
+
+记 $\tilde\eta_i=B_i-\theta_i\sim N(0,t)$。由 $\mathbb E[e^{\mathrm ik\tilde\eta_i}\mid A]=e^{-k^2t/2}$ 取实虚部得 $\mathbb E[\cos(k\tilde\eta_i)\mid A]=e^{-k^2t/2}$、$\mathbb E[\sin(k\tilde\eta_i)\mid A]=0$（$k\ge1$），立得 $\mathbb E[y_i\mid A]=u_i$、$\mathbb E[C_i\mid A]=u_iu_i^T$ 及式~\eqref{eq:truegeometry}。
+
+令 $e_{y,i}=y_i-u_i$、$\tilde u_i=u_i-\bar u$（$\sum_i\tilde u_i=0$）、$u_{g,i}=(g_m/n)\bar u+g_d\tilde u_i$ 及 $M_g=(g_m/n)J_m+g_dH$。将 $d^0=U(m+e)+\epsilon$ 代入 $z_g(d^0)=Y^TM_gd^0-(g_m\widehat Q+g_d\widehat G_d)m$（$U^TM_g=[u_{g,1},\dots,u_{g,n}],U^TM_gU=G_g$）得
+\begin{equation}\label{eq:fourterms}
+\begin{aligned}
+L_g&=Y^TM_gU-g_m\widehat Q-g_d\widehat G_d,\\
+z_g(d^0)&=\underbrace{G_ge}_{T_1}
++\underbrace{\sum_{i=1}^n e_{y,i}(u_{g,i}^Te)}_{T_2}
++\underbrace{Y^TM_g\epsilon}_{T_3}
++\underbrace{L_gm}_{T_4}.
+\end{aligned}
+\end{equation}
+给定 $A$ 后 $(B,e,\epsilon)$ 联合独立，使六对交叉期望全为零（先条件 $(A,B,e)$ 消去含 $T_3$ 三对；再条件 $(A,e)$ 消去 $T_1T_2^T$；最后条件 $(A,B)$ 固定 $T_4$ 消去剩余两对），故 $\Omega_g=\sum_{r=1}^4\mathbb E[T_rT_r^T\mid A]$。
+
+局部正交基 $(u_i,u_i^\perp)$（$u_i^\perp=(-\sin\theta_i,\cos\theta_i)^T$）下 $y_i=e^{t/2}(\cos\tilde\eta_i\,u_i+\sin\tilde\eta_i\,u_i^\perp)$，由 $\sinh t-(\cosh t-1)=1-e^{-t}\ge0$ 得
+\begin{align*}
+V_i&=\operatorname{Cov}(y_i\mid A)=\operatorname{diag}(\cosh t-1,\sinh t)\preceq(\sinh t)I_2,\\
+\operatorname{tr}V_i&=e^t-1=\zeta.
+\end{align*}
+于是前三项满足
+\begin{equation}\label{eq:firstthree}
+\begin{aligned}
+\mathbb E[T_1T_1^T\mid A]&=G_gPG_g,\\
+\mathbb E[T_2T_2^T\mid A]&=\sum_{i=1}^n(u_{g,i}^TPu_{g,i})V_i\\
+&\preceq p\!\left(\sum_{i=1}^n\|u_{g,i}\|^2\right)\!(\sinh t)I_2\preceq pA_g^2(\sinh t)I_2,\\
+\mathbb E[T_3T_3^T\mid A]&=r\mathbb E[Y^TM_g^2Y\mid A]=r\!\left(\frac{g_m^2}{n}Q+g_d^2G_d\right)\\
+&\quad+r\!\left[\frac{g_m^2}{n^3}+\left(1-\frac{1}{n}\right)g_d^2\right]\!\sum_{i=1}^n V_i,
+\end{aligned}
+\end{equation}
+其中 $\sum_i\|u_{g,i}\|^2=(g_m^2/n)\|\bar u\|^2+g_d^2\operatorname{tr}G_d\le A_g^2$，$M_g^2=(g_m^2/n^2)J_m+g_d^2H$，且 $\sum_iV_i\preceq n(\sinh t)I_2$ 将末项放缩为 $r[g_m^2/n^2+(n-1)g_d^2](\sinh t)I_2$。
+
+\subsection{\texorpdfstring{$L_g$}{Lg} 的对称残差分解}
+
+定义 $J_i=y_iu_i^T+u_iy_i^T-u_iu_i^T-C_i\in\mathbb R^{2\times2}$。对任意 $n\ge2$：
+\begin{equation}\label{eq:lg}
+L_g=\underbrace{\sum_{i=1}^n\left(j_gJ_i-u_{g,i}e_{y,i}^T\right)}_{L_g^{(1)}}
++\underbrace{\frac{l_g}{n}\sum_{i\ne k}e_{y,i}e_{y,k}^T}_{L_g^{(2)}}.
+\end{equation}
+\emph{验证：}$M_g$ 对角元为 $j_g$、非对角元为 $-l_g/n$；展开 $\widehat Q=n^{-2}\sum_iC_i+n^{-2}\sum_{i\ne k}y_iy_k^T$ 后 $g_m\widehat Q+g_d\widehat G_d$ 在 $\sum_iC_i$ 与 $\sum_{i\ne k}y_iy_k^T$ 上的系数恰相同。作差并将 $y_k=u_k+e_{y,k}$ 代入得
+\begin{align*}
+L_g&=j_g\sum_{i=1}^n(J_i-u_ie_{y,i}^T)+\frac{l_g}{n}\sum_{i\ne k}u_ie_{y,k}^T+\frac{l_g}{n}\sum_{i\ne k}e_{y,i}e_{y,k}^T.
+\end{align*}
+用 $\sum_{i:i\ne k}u_i=n\bar u-u_k$ 合并 $e_{y,i}^T$ 系数得 $-j_gu_i+(l_g/n)(n\bar u-u_i)=-u_{g,i}$，证得式~\eqref{eq:lg}。不同下标配对留有未配对独立零均值因子，故 $\mathbb E[(L_g^{(1)}m)^T(L_g^{(2)}m)\mid A]=0$。
+
+\subsection{四阶高斯三角矩与合成}
+
+在基 $(u_i,u_i^\perp)$ 下令 $\tilde\eta=B_i-\theta_i\sim N(0,t)$：
+\begin{equation}\label{eq:jentries}
+\begin{aligned}
+J_{22}&=\tfrac{1}{2}(e^{2t}\cos 2\tilde\eta-1),\\
+J_{12}&=e^{t/2}\sin\tilde\eta-\tfrac{1}{2}e^{2t}\sin 2\tilde\eta,\\
+J_{11}+J_{22}&=2(e^{t/2}\cos\tilde\eta-1).
+\end{aligned}
+\end{equation}
+奇偶性使 $\mathbb E[J_i^2\mid A]$ 非对角元为零，积化和差与 $\mathbb E[\cos(k\tilde\eta)\mid A]=e^{-k^2t/2}$ 给出
+\begin{equation}\label{eq:jmoment}
+\begin{aligned}
+\mathbb E[J_{12}^2\mid A]&=\tfrac{1}{2}(e^t-e^{-t})-\tfrac{1}{2}(e^{2t}-e^{-2t})\\
+&\quad+\tfrac{1}{8}(e^{4t}-e^{-4t}),\\
+\mathbb E[J_{22}^2\mid A]&=\tfrac{1}{8}(e^{4t}+e^{-4t})-\tfrac{1}{4},\\
+\mathbb E[J_{12}^2+J_{22}^2\mid A]&=\tfrac{1}{4}(e^{4t}-1)-\sinh(2t)+\sinh t=\psi,\\
+\mathbb E[J_{22}^2-J_{11}^2\mid A]&=(1-e^{-t})^2(e^{2t}+1)\ge0.
+\end{aligned}
+\end{equation}
+故 $\mathbb E[J_i^2\mid A]\preceq\psi I_2$。由独立性、$j_g\ge0$ 与三角不等式得
+\begin{equation}\label{eq:l1bound}
+\begin{aligned}
+\|L_g^{(1)}m\|_{2,A}
+&\le j_g\left\|\sum_{i=1}^n J_im\right\|_{2,A}+\left\|\sum_{i=1}^n u_{g,i}(e_{y,i}^Tm)\right\|_{2,A}\\
+&\le\|m\|\left(\sqrt{n\psi}\,j_g+\sqrt{\sinh t}\,A_g\right).
+\end{aligned}
+\end{equation}
+对 $E_{\rm off}=\sum_{i\ne k}e_{y,i}e_{y,k}^T$，仅同序（$i'=i,k'=k$）与逆序（$i'=k,k'=i$）配对非零：
+\begin{equation}\label{eq:pairing}
+\begin{aligned}
+\mathbb E[E_{\rm off}^TE_{\rm off}\mid A]&=\sum_{i\ne k}(\zeta V_k+V_kV_i)\\
+&\preceq n(n-1)\bigl[(e^t-1)\sinh t+\sinh^2t\bigr]I_2\\
+&=n(n-1)\varphi I_2,
+\end{aligned}
+\end{equation}
+结合 $q^TV_kV_iq\le\sinh^2(t)\|q\|^2$、正交相加、$\mathbb E[T_4T_4^T\mid A]\preceq\mathbb E[\|T_4\|^2\mid A]I_2$ 及式~\eqref{eq:firstthree}即证式~\eqref{eq:cleanbound}。\hfill$\square$
+
+\section{截断预算、引理~\ref{lem:clip} 与加性误差分解证明}
+\label{app:clip}
+
+\textbf{1. 式~\eqref{eq:budget} 证明。}记 $d_i^{0,H}=b_i+\operatorname{clip}(d_i^0-b_i,-k_i,k_i)$，拆 $e_{d,i}^H=(d_i^{0,H}-d_i^0)+(d_i^H-d_i^{0,H})$。第一项模长为 $(|d_i^0-b_i|-k_i)_+$，条件 $L^2$ 范数至多 $q_i$；第二项仅在污染时（概率 $\le\pi_i$）非零且受限于 $[b_i-k_i,b_i+k_i]$，故 $|d_i^H-d_i^{0,H}|\le2k_i$，范数至多 $2k_i\sqrt{\pi_i}$。逐点三角不等式并平方求和即得 $\mathbb E[\|d^H-d^0\|^2\mid A]\le R^2$。\hfill$\square$
+
+\textbf{2. 引理~\ref{lem:clip} 证明。}作差消去先验项得 $\Delta=Y^TM_ge_d^H$（$M_g=(g_m/n)J_m+g_dH$）。由 $\|\Delta\|\le\|M_gY\|_F\|e_d^H\|$ 与 $e_d^H\perp B\mid A$：
+\begin{equation}\label{eq:clipproof}
+\begin{aligned}
+\mathbb E[\|\Delta\|^2\mid A]
+&\le\mathbb E[\|M_gY\|_F^2\mid A]\,\mathbb E[\|e_d^H\|^2\mid A]\\
+&\le R^2\operatorname{tr}\!\left[M_g^2(UU^T+\zeta I_n)\right]\\
+&=R^2\!\left[\tfrac{g_m^2}{n^2}(n\|\bar u\|^2+\zeta)\right.\\
+&\quad\qquad\left.+g_d^2\{\operatorname{tr}G_d+(n-1)\zeta\}\right]\le D_g^2,
+\end{aligned}
+\end{equation}
+用到 $\mathbb E[YY^T\mid A]=UU^T+\zeta I_n$、$M_g^2=(g_m^2/n^2)J_m+g_d^2H$、$\|\bar u\|\le1$ 与 $\operatorname{tr}G_d\le S_*$。无独立条件时，算子范数界 $\|M_gY\|\le\sqrt{ne^t}\max(g_m/n,g_d)$ 为逐样本成立，结合 $\mathbb E[\|e_d^H\|^2\mid A]\le R^2$ 导出条件 $L^2$ 上界 $\|\Delta\|_{2,A}\le D_g^{\rm dep}$。\hfill$\square$
+
+\emph{条件独立性注记。}可证明的充分条件为：离群污染仅依赖 $(e,\epsilon)$ 与历史状态（同时独立于 $\eta$ 与 $\xi$）且 $(b_i,k_i)$ 对 $\sigma(A)$ 可测；此时 $e_d^H$ 由 $(A,e,\epsilon)$ 决定，由 $A\perp(B,e,\epsilon)$ 立得 $e_d^H\perp B\mid A$。仅“不使用 $\xi$”并\emph{不}充分：因 $\phi=(A+\tau^2B)/(1+\tau^2)$，诸如 $d_i=d_i^0+M\mathbf1\{\phi_i>c\}$（$M\ne0$）等依赖实测角的污染规则在给定 $A$ 下仍依赖 $B$，此时须改用相关情形上界 $D_g^{\rm dep}$。
+
+\textbf{3. 高斯干净尾部闭式界。}若 $d_i^0\mid A\sim N(\mu_i,\sigma_i^2)$（标准正态密度 $\phi_N$、生存函数 $\overline\Phi$），分部积分 $2\sigma_i^2\int_{\kappa_i^{\rm tail}}^\infty(u-\kappa_i^{\rm tail})^2\phi_N(u)\,du$ 得
+\begin{equation}\label{eq:tail}
+\begin{aligned}
+q_i&=\sigma_i\Bigl\{2\bigl[(1+(\kappa_i^{\rm tail})^2)\overline\Phi(\kappa_i^{\rm tail})\\
+&\quad-\kappa_i^{\rm tail}\phi_N(\kappa_i^{\rm tail})\bigr]\Bigr\}^{1/2}+|\mu_i-b_i|,\quad
+\kappa_i^{\rm tail}=\frac{k_i}{\sigma_i}.
+\end{aligned}
+\end{equation}
+其中 $|\mu_i-b_i|\le\|m\|+|b_i|$、$\sigma_i\le\sqrt{p+r}$；代码 \texttt{src/fusion/update.py}（审计分支 \texttt{audit\_pi is not None}）跨点取欧氏范数采用闵可夫斯基保守上界 $\sqrt{\sum_i(|b_i|+\|m\|)^2}$。仅依赖二阶矩且取 $b_i=u(A_i)^Tm$ 时可用 $q_i=\sqrt{p+r+4\|m\|^2}$。
+
+对第~\ref{sec:experiments}.6 节固定 $A=\theta$ 受控诊断（$m=0$、$b_i=0$、$\sigma_i^2\le p+r$、统一 $k=z\sqrt{p+r}$），由 $Z\sim N(0,1)$ 与 $z>0$ 得简洁解析尾界：
+\begin{align*}
+\mathbb E[(|Z|-z)_+^2]&=2\int_0^\infty u^2\phi_N(z+u)\,du\\
+&\le 2\phi_N(z)\int_0^\infty u^2e^{-zu}\,du=\frac{4\phi_N(z)}{z^3}.
+\end{align*}
+以最大方差 $p+r$ 放缩并对 $n$ 点求和得 $R_{\rm tail}^2=n\cdot 4(p+r)\phi_N(z)/z^3$；有限样本内未出现 $6\sigma$ 截尾不构成 $R>0$ 的依据，上述解析界才是合法依据。叠加外部有界扰动 $u\in\mathbb R^n$（$e_{\rm clip}=\operatorname{clip}(d^0+u,-k,k)-d^0$）时，标量截断 1-Lipschitz 性质给出 $\|\operatorname{clip}(d^0+u,-k,k)-\operatorname{clip}(d^0,-k,k)\|\le\|u\|$，再由条件 $L^2$ 三角不等式得 $\|e_{\rm clip}\|_{2,A}\le R_{\rm tail}+\|u\|_{2,A}$。对独立 Bernoulli($\pi$) 对称 $\pm1$~m/s 扰动（$\mathbb E[\|u\|^2\mid A]=n\pi$），$R=R_{\rm tail}+\sqrt{n\pi}$ 构成合法正预算，且给定 $A$ 时 $(e,\epsilon,u)\perp B$（配 $b_i=0$）确保 $(d^H-d^0)\perp B\mid A$。
+
+\textbf{4. 加性干净误差正交分解。}记 $e_Y=Y-U$，干净误差 $e_0=v-\widehat v_0$ 可拆为
+\begin{equation}\label{eq:bridge}
+\begin{aligned}
+e_b&=(I_2-PG_g)e-PU^TM_g\epsilon,\qquad e_0=e_b+Pa_{\rm err},\\
+a_{\rm err}&=-\left[\sum_{i=1}^n e_{y,i}(u_{g,i}^Te)+e_Y^TM_g\epsilon+L_gm\right].
+\end{aligned}
+\end{equation}
+由附录~\ref{app:moments} 知 $\mathbb E[e_b(Pa_{\rm err})^T\mid A]=0$、$\mathbb E[a_{\rm err}a_{\rm err}^T\mid A]\preceq\beta(g)I_2$；式~\eqref{eq:coupling}（$w\ge0$）下 $\mathbb E[e_be_b^T\mid A]\preceq P-PWP\preceq P$ 给 $\|q^Te_b\|_{2,A}\le\|Pq\|/\sqrt{p_0}$。对 $v-\widehat v_H=e_b+Pa_{\rm err}-P\Delta$ 应用条件 Cauchy--Schwarz 同样导出式~\eqref{eq:transfer}。
+
+\section{引理~\ref{lem:coupling} 与引理~\ref{lem:geometry} 的几何证明}
+\label{app:geometry}
+
+\textbf{1. 引理~\ref{lem:coupling} 证明。}由 $\|\bar u\|\ge\sqrt C>0$ 定义 $u_*=\bar u/\|\bar u\|$。弧跨 $D\in(0,\pi)$ 构成凸扇形锥，每点满足 $u_*^Tu_i\in[\cos D,1]$，以中点 $(1+\cos D)/2$ 替代均值放大平方和得
+\begin{align*}
+u_*^TG_du_*&=\sum_{i=1}^n(u_*^Tu_i-u_*^T\bar u)^2\\
+&\le\sum_{i=1}^n\!\left(u_*^Tu_i-\frac{1+\cos D}{2}\right)^2\le n\sin^4(D/2)=s_*^2.
+\end{align*}
+任取 $q\in\mathbb R^2$，令 $\omega_1=\sqrt{q^TQq}\ge0,\omega_2=\sqrt{q^TG_dq}\ge0$。Cauchy--Schwarz 与 $Q=\|\bar u\|^2u_*u_*^T$（$\|\bar u\|\le1$）给
+\begin{equation}\label{eq:cross}
+\begin{aligned}
+|q^TQG_dq|&\le\sqrt{q^TQG_dQq}\,\omega_2\\
+&=\sqrt{\|\bar u\|^2(u_*^TG_du_*)(q^TQq)}\,\omega_2\le s_*\omega_1\omega_2,\\
+Q^2&\preceq Q,\qquad G_d^2\preceq S_*G_d.
+\end{aligned}
+\end{equation}
+结合 $P\preceq pI_2$ 与式~\eqref{eq:coupling}：
+\begin{equation}\label{eq:crossbound}
+\begin{aligned}
+&q^T\!\left[G_gPG_g+r\!\left(\frac{g_m^2}{n}Q+g_d^2G_d\right)\right]\!q\\
+&\le p\,q^T(g_m^2Q^2+g_mg_d(QG_d+G_dQ)+g_d^2G_d^2)q\\
+&\quad+r\!\left(\frac{g_m^2}{n}\omega_1^2+g_d^2\omega_2^2\right)\\
+&\le(\omega_1,\omega_2)\operatorname{diag}(g)K\operatorname{diag}(g)(\omega_1,\omega_2)^T\\
+&\le(\omega_1,\omega_2)\operatorname{diag}(2g-w)(\omega_1,\omega_2)^T=q^T(2G_g-W)q.
+\end{aligned}
+\end{equation}
+代回式~\eqref{eq:cleanidentity}与引理~\ref{lem:clean}即证 $\mathcal R_0(A)\preceq P-PWP+\beta(g)P^2$。\hfill$\square$
+
+\textbf{2. 引理~\ref{lem:geometry} 证明。}$w_m=0$ 或 $w_d=0$ 时 $\mathcal H(w)=0$ 平凡。设 $w_m,w_d>0$ 且 $w_d\ge w_m/n$，在基 $(u_*,u_*^\perp)$ 下 $Q=\operatorname{diag}(\|\bar u\|^2,0)$、$G_d=\left(\begin{smallmatrix}g_{11}&g_{12}\\ g_{12}&g_{22}\end{smallmatrix}\right)\succeq0$。由 $\det G_d\ge0$ 与 $w_d^2\ge w_mw_d/n$：
+\begin{equation}\label{eq:detw}
+\begin{aligned}
+\det W&=w_mw_d\|\bar u\|^2g_{22}+w_d^2\det G_d\\
+&\ge\frac{w_mw_d}{n}(n\|\bar u\|^2g_{22}+\det G_d)\\
+&=\frac{w_mw_d}{n}\det(nQ+G_d)=w_mw_d\lambda\!\left(1-\frac{\lambda}{n}\right).
+\end{aligned}
+\end{equation}
+因 $\lambda\le\min(S_*,n/2)\implies 1-\lambda/n\ge\max(C,1/2)=\rho$，$\lambda\ge x$ 给 $\det W\ge\rho xw_mw_d$。另一方面，由 $\|\bar u\|^2=1-\operatorname{tr}(G_d)/n$、$w_d-w_m/n\ge0$、$\operatorname{tr}G_d\le S_*$ 与 $1-S_*/n=C$：
+\begin{equation}\label{eq:tracew}
+\begin{aligned}
+\lambda_{\max}(W)&\le\operatorname{tr}W=w_m+\!\left(w_d-\frac{w_m}{n}\right)\!\operatorname{tr}G_d\\
+&\le w_m+\!\left(w_d-\frac{w_m}{n}\right)\!S_*=Cw_m+S_*w_d.
+\end{aligned}
+\end{equation}
+式~\eqref{eq:detw}除以~\eqref{eq:tracew}证得 $W\succeq\rho x\mathcal H(w)I_2$ 与结论（1）。无条件取迹用 $\operatorname{tr}(PQP)\ge p_0^2C=c_0$ 与 $\operatorname{tr}(PG_dP)\ge0$ 即证结论（2）。\hfill$\square$
+
+\section{定理~\ref{thm:socp}、快速消元法与命题~\ref{prop:positive} 证明}
+\label{app:socp}
+
+\subsection{定理~\ref{thm:socp}：锥表示、存在性与唯一性}
+
+\textbf{1. 旋转二阶锥等价表示。}（i）\emph{调和项 $\mathcal H(w)$：}引入 $h_*\ge0$，在 $\mathbb R_+^2$ 上（含零边界）$h_*\le\mathcal H(w)$ 等价于
+\begin{equation}\label{eq:coneH}
+\begin{aligned}
+(w_m-S_*h_*)(w_d-Ch_*)&\ge S_*Ch_*^2,\\
+w_m-S_*h_*&\ge0,\qquad w_d-Ch_*\ge0.
+\end{aligned}
+\end{equation}
+（ii）\emph{耦合约束~\eqref{eq:coupling}：}因 $S_*-s_*^2=nC(1-C)>0$，
+\begin{equation}\label{eq:Ksplit}
+\begin{aligned}
+K&=\operatorname{diag}(\kappa)+v_Kv_K^T,\\
+\kappa&=\begin{pmatrix}r/n\\ p(S_*-s_*^2)+r\end{pmatrix}\!>0,\quad
+v_K=\sqrt p\begin{pmatrix}1\\ s_*\end{pmatrix}.
+\end{aligned}
+\end{equation}
+式~\eqref{eq:coupling}成立当且仅当存在 $b_m^K,b_d^K,s_m^K,s_d^K\ge0$ 满足
+\begin{equation}\label{eq:coneK}
+\begin{aligned}
+b_i^K+\kappa_ig_i^2&\le 2g_i-w_i,& b_i^Ks_i^K&\ge v_{K,i}^2g_i^2\ \ (i\in\{m,d\}),\\
+s_m^K+s_d^K&\le1.&&
+\end{aligned}
+\end{equation}
+（iii）\emph{总代价 $\mathcal B(g)$：}设 $c_{m,\beta}=\sqrt{(p/n+r/n^2)\sinh t}>0$、$c_{d,\beta}=\sqrt{(pS_*+r(n-1))\sinh t}>0$ 及
+\begin{equation}\label{eq:betavec}
+F(g,u_A)=\begin{pmatrix}
+c_{m,\beta}g_m\\
+c_{d,\beta}g_d\\
+\|m\|(\sqrt{n\psi}\,j_g+\sqrt{\sinh t}\,u_A)\\
+\|m\|\sqrt{(1-1/n)\varphi}\,|l_g|
+\end{pmatrix},
+\end{equation}
+则 $\beta(g)=\|F(g,A_g)\|^2$。以 $l_*$ 替 $|l_g|$ 得 $\widetilde F(g,u_A,l_*)$，施加 $u_A\ge\|(g_m/\sqrt n,\sqrt{S_*}g_d)\|$、$d_*\ge D_g$、$l_*\ge\pm l_g$、$b_*\ge\|\widetilde F(g,u_A,l_*)\|$、旋转锥 $q_*\cdot 1\ge(b_*+d_*)^2$（$q_*\ge0$）及 $B_*\ge q_*+2d_*/\sqrt{p_0}$，最大化 $\rho xh_*-B_*$（配 $c_0w_m\ge T_PB_*$），由 $g\ge0$ 处 $j_g\ge0$ 单调性即得精确 SOCP 等价。
+
+\textbf{2. 凸性、紧致性与唯一性。}分解 $K=K_0K_0^T\succ0$ 后 Schur 补将~\eqref{eq:coupling}化为仿射 LMI
+\[
+\begin{pmatrix}\operatorname{diag}(2g-w)&\operatorname{diag}(g)K_0\\ K_0^T\operatorname{diag}(g)&I_2\end{pmatrix}\succeq0,
+\]
+故可行集闭凸、含 $(0,0)$（$f=0$）且被 $0\le g_i\le2/K_{ii},0\le w_i\le2g_i$ 限制为紧集，必取 $f^*\ge0$。
+
+对任意 $g^{(1)}\ne g^{(2)}\in\mathbb R_+^2$、$\theta_\lambda\in(0,1)$ 及 $\bar g=(1-\theta_\lambda)g^{(1)}+\theta_\lambda g^{(2)}$：（a）\emph{不共射线}：$c_{m,\beta},c_{d,\beta}>0$ 使 $F$ 前两维线性无关，分量凸性、范数单调性与严格三角不等式得 $\sqrt{\beta(\bar g)}<(1-\theta_\lambda)\sqrt{\beta(g^{(1)})}+\theta_\lambda\sqrt{\beta(g^{(2)})}$，故 $\mathcal B$ 严格凸；（b）\emph{共射线 $g^{(1)}=\gamma_1\tilde g,g^{(2)}=\gamma_2\tilde g$（$\tilde g\ne0,\gamma_1\ne\gamma_2\ge0$）}：$\mathcal B(\gamma\tilde g)=\gamma^2(\sqrt{\beta(\tilde g)}+D_{\tilde g})^2+\frac{2D_{\tilde g}}{\sqrt{p_0}}\gamma$ 具严格正二次曲率 $(\sqrt{\beta(\tilde g)}+D_{\tilde g})^2\ge\beta(\tilde g)>0$。因此若有两个不同最优增益，中点严格增大 $f$，矛盾！故 $g^*$ 严格唯一。（旧版平摊权重 $w_i^{\rm old}=2g_i-K_{ii}g_i^2-ps_*g_mg_d$ 在式~\eqref{eq:coupling}中留余项 $ps_*g_mg_d(1,-1)^T(1,-1)\succeq0$，仅在同时满足 $w^{\rm old}\ge0$、$w_d^{\rm old}\ge w_m^{\rm old}/n$ 与 $c_0w_m^{\rm old}\ge T_P\mathcal B(g)$ 时才落入~\eqref{eq:program}可行域。）\hfill$\square$
+
+\textbf{3. 一维闭式消元。}固定 $g$ 后 $\mathcal B(g)$、$u_i^{\max}=2g_i-K_{ii}g_i^2$ 与 $\chi_{md}=(K_{12}g_mg_d)^2$ 均已知。$g_mg_d=0$ 时耦合边界为 $w_i=u_i^{\max}$，仍须核验 $w_i\ge0$、$w_d\ge w_m/n$ 与 $c_0w_m\ge T_P\mathcal B(g)$（$t>0$ 时若 $g_m=0,g_d>0$ 则强迫 $w_m=0$ 而 $\mathcal B(g)>0$，违反总迹保险丝，故坐标轴上仅 $g=0$ 可行）；$g_m,g_d>0$ 时贴紧 $w_d(w_m)=u_d^{\max}-\chi_{md}/(u_m^{\max}-w_m)$，在 $w_m\ge\max(0,T_P\mathcal B(g)/c_0)$ 与 $w_d(w_m)\ge\max(0,w_m/n)$ 区间内通过单变量二次方程 $O(1)$ 求解（见 \texttt{selective.py}）。
+
+\subsection{命题~\ref{prop:positive} 证明}
+
+\emph{必要性：}可行 $(g,w)$ 满足 $f>0$ 必有 $g\ne0$，故 $\beta(g)>0$ 且 $\mathcal B(g)>2D_g/\sqrt{p_0}$。取 $\tilde g=w/2\in\mathbb R_+^2$ 得 $\tilde g_d\ge\tilde g_m/n$ 及 $0\le\tilde g_i\le g_i\implies D_{\tilde g}\le D_g$，联立 $\rho x\mathcal H(2\tilde g)=\rho x\mathcal H(w)>\mathcal B(g)>2D_{\tilde g}/\sqrt{p_0}$ 与 $2c_0\tilde g_m=c_0w_m\ge T_P\mathcal B(g)>2T_PD_{\tilde g}/\sqrt{p_0}$ 即证式~\eqref{eq:positive}。
+
+\emph{充分性：}给定满足式~\eqref{eq:positive}的 $\tilde g\ge0$（$\tilde g_d\ge\tilde g_m/n$），选 $M>0$ 使 $2M\ge\|K\|\max(\tilde g_m,\tilde g_d)$，对 $\varepsilon\in(0,1/M)$ 令 $g(\varepsilon)=\varepsilon\tilde g$、$w(\varepsilon)=2\varepsilon(1-\varepsilon M)\tilde g$，得
+\begin{align*}
+&\frac{f(g(\varepsilon),w(\varepsilon))}{\varepsilon}
+=\left[\rho x\mathcal H(2\tilde g)-\frac{2D_{\tilde g}}{\sqrt{p_0}}\right]\\
+&\quad-\varepsilon\!\left[M\rho x\mathcal H(2\tilde g)+\bigl(\sqrt{\beta(\tilde g)}+D_{\tilde g}\bigr)^2\right],\\
+&\frac{c_0w_m(\varepsilon)-T_P\mathcal B(g(\varepsilon))}{\varepsilon}
+=\left[2c_0\tilde g_m-\frac{2T_PD_{\tilde g}}{\sqrt{p_0}}\right]\\
+&\quad-\varepsilon\!\left[2Mc_0\tilde g_m+T_P\bigl(\sqrt{\beta(\tilde g)}+D_{\tilde g}\bigr)^2\right],
+\end{align*}
+取充分小 $\varepsilon$ 即同严格为正。\hfill$\square$
+
+\section{定理~\ref{thm:global} 与径向回退全局保证证明}
+\label{app:global}
+
+\textbf{1. 定理~\ref{thm:global} 证明。}记 $\mathcal E=\{L\le\lambda\}$。在 $\mathcal A\cap\mathcal E$ 上 $x\le\lambda$：双通道更新帧（$f(A)>0$）由引理~\ref{lem:coupling}--\ref{lem:geometry}与定理~\ref{thm:transfer}满足 $\mathcal R_H(A)\preceq P-f(A)P^2$；零更新帧（$f(A)=0$）满足 $\mathcal R_H(A)=P=P-0\cdot P^2$。故 $\{\mathcal R_H(A)\npreceq P-f(A)P^2\}\cap\mathcal A\subseteq\mathcal A\cap\mathcal E^c$，由命题~\ref{prop:selection}(2)得 $\Pr_\theta\{\mathcal R_H(A)\preceq P-f(A)P^2\mid\mathcal A\}\ge1-\delta$。全空间上 $\mathcal A^c$ 与 $\mathcal A\cap\mathcal E$ 均满足 $\mathcal R_H(A)\preceq P$，故
+\begin{align*}
+\Pr_\theta\{\mathcal R_H(A)\npreceq P\}
+&\le\Pr_\theta(\mathcal A\cap\mathcal E^c)\\
+&=\Pr_\theta(\mathcal A)\Pr_\theta(\mathcal E^c\mid\mathcal A)\le\delta\Pr_\theta(\mathcal A),
+\end{align*}
+$\lambda\le\ell$ 时不超过 $\delta\alpha$。\hfill$\square$
+
+\textbf{2. 式~\eqref{eq:radial}--\eqref{eq:globalradial} 证明与切向余量必要性。}固定 $A\in\mathcal U^c$ 与预算 $R(A)$，取 $g=(a,0)^T$（$a\ge0$）、$w_d=0$。齐次性给出 $\mathcal B(a,0)=B_1a^2+\frac{2D_1}{\sqrt{p_0}}a$。令 $c_{\rm num}=[c_0-T_PD_1/\sqrt{p_0}]_+$、$c_{\rm den}=c_0K_{11}+T_PB_1>0$，则 $a=c_{\rm num}/c_{\rm den}\in[0,1/K_{11}]$ 使 $w_m=2a-K_{11}a^2\ge0$ 满足式~\eqref{eq:coupling}，导出 $\mathcal R_{\rm rad}(A)\preceq P-w_mPQP+\mathcal B(a,0)P^2\preceq P+\mathcal B(a,0)P^2$；直接对定理~\ref{thm:transfer}取迹（利用 $\operatorname{tr}(PQP)\ge p_0^2C=c_0$ 与 $\operatorname{tr}(P^2)=T_P$，无需引理~\ref{lem:geometry}的 $w_d\ge w_m/n$ 前提）得迹界
+\begin{equation}\label{eq:radialquad}
+-c_0w_m+T_P\mathcal B(a,0)=c_{\rm den}a^2-2\!\left(c_0-\frac{T_PD_1}{\sqrt{p_0}}\right)\!a,
+\end{equation}
+在 $a=c_{\rm num}/c_{\rm den}$ 达最小值 $-c_{\rm num}^2/c_{\rm den}\le0$，证得式~\eqref{eq:radialbound}。当 $\mathcal U^c$ 均满足预算前提时，违规集仍限于 $\mathcal A\cap\mathcal E^c$，证得式~\eqref{eq:globalradial}。
+
+切向余量必要性：设 $\theta=0$（$u_i=(1,0)^T$）、$P=I_2$、干净 $d^0$ 及 $q=(0,1)^T$（$G_gq=0$）。由式~\eqref{eq:firstthree}（$q^TV_iq=\sinh t$）：
+\begin{align*}
+q^T(\mathcal R_0(A)-P)q&=q^T\Omega_gq\ge q^T\mathbb E[T_3T_3^T\mid A]q\\
+&=r\sinh t\!\left[\frac{g_m^2}{n^2}+(n-1)g_d^2\right]>0
+\end{align*}
+对一切 $(g_m,g_d)\ne(0,0)$ 严格成立，证实切向必注入正方差。\hfill$\square$
+
+\section{单点回波边界与多帧闭环 Schur 协方差回写}
+\label{app:boundary}
+
+\textbf{1. 单点回波（$n=1$）。}$n=1$ 时 $H=0$，无门控与差分通道（$g_d=0$）。审计模式（\texttt{audit\_pi is not None}）仍按式~\eqref{eq:fission}拆分 $\phi_1$ 后在 $B_1$ 上应用式~\eqref{eq:radial}；在线模式（\texttt{audit\_pi is None}, $R=0$）直接取 $\phi_1$（$t=s^2$）避免方差膨胀。
+
+\textbf{2. 四维 Schur 补合同变换。}分块先验 $\Sigma\succ0$，给定 $\widehat v_H$ 与代理 $P_+\succ0$，令 $J=P_{pv}P^{-1}$、$S_p=P_{pp}-P_{pv}P^{-1}P_{pv}^T\succ0$：
+\begin{equation}\label{eq:schur}
+\begin{aligned}
+\Sigma&=\begin{pmatrix}P_{pp}&P_{pv}\\ P_{pv}^T&P\end{pmatrix}\!\succ0,\\
+p_{\rm xy}^+&=p_{\rm xy}+J(\widehat v_H-m),\qquad v^+=\widehat v_H,\\
+\Sigma_+&=\begin{pmatrix}I_2&J\\ 0&I_2\end{pmatrix}
+\begin{pmatrix}S_p&0\\ 0&P_+\end{pmatrix}
+\begin{pmatrix}I_2&0\\ J^T&I_2\end{pmatrix}\\
+&=\Sigma-\begin{pmatrix}P_{pv}\\ P\end{pmatrix}P^{-1}(P-P_+)P^{-1}\begin{pmatrix}P_{pv}^T&P\end{pmatrix}\\
+&\succ0.
+\end{aligned}
+\end{equation}
+式~\eqref{eq:schur}无条件保正定（代码中经 Cholesky 检验）。因径向回退用分支 $A$ 的 $\hat u_A$ 替代真 $\bar u$ 且 $\mathcal R_H(A)$ 仅条件于 $A$，$\Sigma_+$ 作为 SPD 工程协方差代理使用。
+
+\end{appendices}
+
+\end{document}

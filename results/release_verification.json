@@ -1,0 +1,84 @@
+{
+  "source_baseline": "80fd1a6b136ec86e51d1132197668bd62809256e",
+  "unit_tests": {
+    "passed": 13,
+    "upstream_warnings": 208
+  },
+  "vod_smoke": {
+    "frames_per_condition": 12,
+    "conditions": 3,
+    "passed": true
+  },
+  "sjtu_smoke": {
+    "frames": 3,
+    "passed": true
+  },
+  "r3_bounded_corruption": {
+    "cases": 12,
+    "draws": 1200000,
+    "positive_cases": 4,
+    "max_objective_difference": 1.3877787807814457e-17,
+    "corruption_counts_equal": true
+  },
+  "r2_clean_clipping": {
+    "cases": 9,
+    "draws": 900000,
+    "positive_cases": 4
+  },
+  "r1_gate_diagnostic": {
+    "draws": 1600,
+    "classification_disagreements": 0
+  },
+  "r3_pairwise_aggregation_byte_identical": true,
+  "manuscripts": {
+    "english_pages": 20,
+    "chinese_pages": 16,
+    "source_recompiled": true,
+    "archive_pdfs_byte_identical_to_final": true
+  },
+  "project_documents": {
+    "english_pages": 2,
+    "chinese_pages": 2
+  },
+  "slides": {
+    "pages": 21,
+    "main_slides": 17,
+    "public_copy_changes": [
+      "Slide 3: replaced placeholder with the real GitHub repository URL",
+      "Slide 15: replaced private-data camera screenshot and local video link with a schematic; clarified matched LiDAR/camera timestamp offsets"
+    ],
+    "raw_image_count": 0,
+    "repository_url": "https://github.com/jfZhong2004/Selective-Doppler-Fusion"
+  },
+  "raw_datasets_or_external_repositories_bundled": false,
+  "vod_full_reproduction": {
+    "conditions": 3,
+    "modes_per_condition": 8,
+    "frames_per_condition": 1296,
+    "evaluations": 24,
+    "max_absolute_metric_differences": {
+      "n": 0.0,
+      "rmse": 5.282407844475756e-11,
+      "radial_rmse": 2.7116309198049748e-11,
+      "tangent_rmse": 7.054701267605878e-11,
+      "p95": 1.359447887594456e-09,
+      "max_error": 6.298250809777528e-11,
+      "pred_xy": 1.505820468317154e-11,
+      "coverage95": 0.0,
+      "nees": 7.891504116841475e-11,
+      "mean_ms": 1.2961080036971757,
+      "hota": 0.0,
+      "mota": 0.0,
+      "ids": 0.0,
+      "paired_n": 0.0,
+      "paired_rmse": 5.297551286531643e-11,
+      "paired_nll": 4.016165178200026e-11,
+      "paired_area": 1.3358203432289883e-12
+    },
+    "non_timing_metrics_all_within_1e_8": true,
+    "rows_with_3_decimal_RMSE_and_NLL_equal": 24,
+    "r1_reanalysis_rows": 46755,
+    "r1_reanalysis_read_inputs_unchanged": true,
+    "r1_supplementary_aggregation_passed": true
+  }
+}

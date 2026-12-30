@@ -1,0 +1,96 @@
+# ==============================================================================
+# Large Data, Sensor Recordings, & Binary Media (STRICTLY IGNORED)
+# ==============================================================================
+# Archives
+*.zip
+*.tar*
+*.rar
+*.7z
+*.gz
+
+# Point clouds, LiDAR/Radar binaries, ROS bags, packet captures
+*.pcd
+*.bin
+*.pcap
+*.bag
+*.db3
+*.mcap
+
+# Images & Videos
+*.png
+*.jpg
+*.jpeg
+*.bmp
+*.tiff
+*.mp4
+*.avi
+*.mov
+*.mkv
+
+# Serialized data & ML model weights
+*.pkl
+*.pth
+*.pt
+*.onnx
+*.ckpt
+*.safetensors
+*.npy
+*.npz
+*.h5
+*.hdf5
+
+# ==============================================================================
+# Experiment Outputs (Not tracked in Git)
+# ==============================================================================
+outputs/
+
+# ==============================================================================
+# Python & Jupyter Artifacts
+# ==============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# ==============================================================================
+# Virtual Environments & Local Secrets / Paths
+# ==============================================================================
+venv/
+.venv/
+env/
+.env/
+ENV/
+.conda/
+conda-env/
+.env
+.env.local
+
+# ==============================================================================
+# OS & Editor Temporary Files
+# ==============================================================================
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+*.tmp
+*.log
+.vscode/
+.idea/
+
+# LaTeX build intermediates
+*.aux
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk

@@ -1,0 +1,51 @@
+{
+  "config": {
+    "seed": 20261225,
+    "margin": 0.2,
+    "ekf": {
+      "P": [
+        1.0,
+        1.0,
+        500.0,
+        500.0
+      ],
+      "Q": [
+        0.04,
+        0.04,
+        0.2,
+        0.2
+      ],
+      "R": [
+        0.04,
+        0.04
+      ]
+    },
+    "fusion": {
+      "r_dop": 0.1,
+      "s_deg": 0.7,
+      "tau": 1.5,
+      "ell": 0.005,
+      "alpha": 0.05,
+      "delta": 0.1,
+      "k_sigma": 2.0,
+      "k_max": 4.0,
+      "min_vel_var": 0.05
+    }
+  },
+  "source": "smurf",
+  "modes": [
+    "A_open",
+    "B_cl",
+    "C1_cl",
+    "C2_cl",
+    "T1_frozen",
+    "T2_semi",
+    "T3b_rad",
+    "T3b_full"
+  ],
+  "contamination": 0.0,
+  "amplitude": 30.0,
+  "config_sha256": "fea18cc55cbe56e5e8c9a27b8a471d5ed23e36765b70069eba13ebe7eb396c46",
+  "python": "3.12.4",
+  "numpy": "1.26.4"
+}

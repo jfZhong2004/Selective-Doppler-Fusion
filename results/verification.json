@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-26",
+  "tests": 13,
+  "upstream_warnings": 208,
+  "clean_environment": "Windows x64 Python 3.12 isolated venv",
+  "pip_check": "passed",
+  "smoke_comparison": {
+    "clean": {
+      "method_frames": 96,
+      "max_abs_state_difference": 1.0918883797117473e-08,
+      "max_abs_covariance_difference": 1.6626700016786344e-12,
+      "ids_and_branches_equal": true
+    },
+    "outlier01": {
+      "method_frames": 96,
+      "max_abs_state_difference": 1.0918883797117473e-08,
+      "max_abs_covariance_difference": 3.848477092560643e-12,
+      "ids_and_branches_equal": true
+    },
+    "outlier05": {
+      "method_frames": 96,
+      "max_abs_state_difference": 2.2253980547226604e-08,
+      "max_abs_covariance_difference": 2.2448709557920665e-12,
+      "ids_and_branches_equal": true
+    }
+  },
+  "aggregate_exact_match": true,
+  "videos": {
+    "outputs/delivery/assets/vod_comparison.mp4": {
+      "decoded_frames": 1296,
+      "fps": 10.0
+    },
+    "outputs/delivery/sjtu_full/fusion_local.mp4": {
+      "decoded_frames": 339,
+      "fps": 5.0
+    }
+  },
+  "full_experiments_rerun": false
+}

@@ -1,0 +1,1192 @@
+\documentclass[journal]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{amsfonts}
+\usepackage{booktabs,multirow,tabularx,array}
+\usepackage{graphicx}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{cite}
+\usepackage{balance}
+\usepackage{placeins}
+\usepackage{stfloats}
+\usepackage[hidelinks]{hyperref}
+
+% Inline normal-type table captions matching journal layout convention.
+\makeatletter
+\newcommand{\TACtablecaption}[2]{%
+  \par\begingroup\normalfont\small
+  \setbox\@tempboxa\hbox{#1: #2}%
+  \ifdim\wd\@tempboxa>\linewidth
+    \noindent #1: #2\par
+  \else
+    \centerline{\box\@tempboxa}%
+  \fi
+  \endgroup\vskip 6pt}
+\AddToHook{env/table/begin}{\let\@makecaption\TACtablecaption}
+\AddToHook{env/table*/begin}{\let\@makecaption\TACtablecaption}
+\makeatother
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{assumption}{Assumption}
+\newtheorem{definition}{Definition}
+\newtheorem{remark}{Remark}
+
+\setlength{\emergencystretch}{1.5em}
+
+\begin{document}
+
+\title{\LARGE\bf Selective Two-Channel Doppler Velocity Fusion:\\
+Conditional Matrix Risk Certificates, Conic Gain Design,\\
+and Real-Data Evaluation}
+
+\author{Information Fusion Project%
+\thanks{Course project technical manuscript on multi-sensor information fusion; no external institutional or funding claims.}}
+
+\maketitle
+
+\begin{abstract}
+Single-scan 4D millimeter-wave radar directly measures reflector azimuths and radial Doppler velocities, yet recovering planar target velocity suffers from three coupled bottlenecks: narrow-angle lateral ill-conditioning, post-selection bias when noisy azimuths are reused for both geometric screening and velocity inversion, and severe Doppler outliers from multipath or micro-Doppler. Taking prior-mean retention as the safety baseline, we propose a selective two-channel Doppler velocity-fusion framework that couples conjugate Gaussian fission for post-selection geometric certification, trigonometrically debiased mean and centered-difference innovations with prior-centered interval clipping, and conic gain optimization with unified fallbacks. Within a single-step conditional risk model, we establish three finite-sample guarantees: a correlation-free Loewner matrix risk transfer certificate under bounded clipping budgets, an exact second-order cone program yielding a strictly unique optimal gain vector together with an analytical slope test for positive improvement, and global post-selection risk probability bounds covering both zero-update and closed-form radial fallbacks. On the View-of-Delft benchmark across clean and outlier-corrupted regimes, the proposed method substantially lowers velocity error over the unmodified MCTrack host while achieving superior uncertainty calibration and stability, reflecting an expected accuracy--calibration trade-off against point-oriented baselines; real-world multi-sensor driving data further verify heterogeneous tracking integration.
+\end{abstract}
+
+\begin{IEEEkeywords}
+4D millimeter-wave radar, Doppler velocity estimation, post-selection inference, second-order cone programming, multi-object tracking.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\label{sec:intro}
+
+\subsection{Background and System Overview}
+
+In urban 3D multi-object tracking (MOT), cameras capture dense visual appearance and LiDARs supply accurate 3D spatial contours and cluster centroids, whereas 4D millimeter-wave radar uniquely measures the \emph{instantaneous radial Doppler velocity} of each reflection in a single electromagnetic scan~\cite{kellner2013,vod}. Because each return observes planar target velocity only as a scalar projection along its sensor-to-reflector line of sight (LOS), refining the full 2D horizontal velocity---both the radial component along the mean LOS and the tangential (lateral) component orthogonal to it---depends on azimuthal diversity across multiple reflections on the same rigid vehicle.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{pipeline_en.pdf}
+  \caption{Two-tier architecture of the heterogeneous multi-sensor tracking pipeline and our selective velocity-fusion module. The upper tier depicts chronological execution and sensor bypass roles: projected camera HSV appearance enters data association alone; LiDAR updates position while supplying the velocity prior and spatial ROI gate; only single-scan 4D radar azimuths and radial Doppler inside the target ROI enter the velocity-update module. The lower tier zooms into the single-step selective two-channel Doppler velocity update, linking conjugate Gaussian fission, mean/difference geometric intuition, SOCP gain selection (Theorems~\ref{thm:transfer}--\ref{thm:socp}), and unified dashed fallbacks (Theorem~\ref{thm:global}).}
+  \label{fig:pipeline}
+\end{figure*}
+
+Fig.~\ref{fig:pipeline} positions our estimator inside a complete multi-sensor tracking loop. In the upper tier, following extrinsic calibration to the vehicle frame, timestamp gating, and causal ego-motion compensation, camera imagery is queried solely via 3D-to-2D LiDAR point projection to compute appearance costs for Hungarian assignment; tracks undergo constant-velocity (CV) prediction, match against geometric clusters, and execute a position Kalman filter (KF) update that outputs a 2D velocity prior mean and uncertainty matrix. Single-scan 4D radar azimuths and radial Doppler returns inside the target ROI then enter the velocity-update module, refining target velocity and writing coupled state updates to bird's-eye-view (BEV) trajectories.
+
+Two analytical scopes remain cleanly separated throughout. The \emph{single-step conditional risk theory} in the lower tier (Theorems~\ref{thm:transfer}--\ref{thm:global}) analyzes the core estimation subproblem: fusing one radar scan given a velocity prior and fixed reflector geometry. Propagating a positive-definite proxy velocity covariance across consecutive frames (upper-tier feedback loop) is an engineering filter approximation and does not inherit single-step conditional risk inequalities as multi-step closed-loop guarantees.
+
+\subsection{Three Coupled Bottlenecks of Baseline Updates}
+
+Given a 2D velocity prior and associated radar returns, a naive baseline treats measured unit LOS vectors as exact and applies 2D linear least-squares or Gaussian Doppler KF updating. In driving scenes, this fails through three interacting mechanisms:
+\begin{enumerate}
+  \item \emph{Narrow-angle lateral ill-conditioning:} Distant vehicles viewed by a single radar subtend only a few degrees, making individual LOS rays nearly parallel. Radial velocity is strongly observed, whereas lateral velocity depends on small inter-ray angle differences; matrix inversion amplifies minor angular or Doppler jitter into lateral spikes.
+  \item \emph{Post-selection bias from angular-spread gating:} Screening scans by measured azimuthal spread and updating lateral velocity only on ostensibly wide-angle frames fails because noisy azimuths can scatter strictly collinear reflectors (zero true lateral observability) past the threshold. Reusing those selected angles in velocity inversion mistakes noise for physical span and fabricates positive lateral information.
+  \item \emph{Doppler outliers and biased clipping:} Multipath bounces and rotating-wheel micro-Doppler inject outliers tens of meters per second from true rigid-body motion, causing unclipped linear filters to diverge. Prior-centered interval clipping (analogous to Huber clipping~\cite{huber}) caps leverage, but truncates clean distribution tails, breaking unbiasedness and coupling shifts with prior errors.
+\end{enumerate}
+
+\subsection{Contributions and Organization}
+
+Taking prior-mean retention as the safety baseline, we formulate a single-step adaptive update that reduces planar mean-squared error (MSE) uniformly along every direction whenever supported by observable evidence, and falls back smoothly otherwise. Our main contributions are:
+\begin{enumerate}
+  \item \emph{Selective two-channel risk framework:} Uniting conjugate Gaussian fission~\cite{rasines,fission}, trigonometric-debiased mean and centered-difference innovations~\cite{aoa}, a $2\times2$ positive semidefinite (PSD) cross-channel coupling kernel, and a two-part tail/outlier clipping budget~\cite{huber}, we establish a correlation-free Loewner matrix risk transfer certificate (Theorem~\ref{thm:transfer}) distinct from standard KF, iterative Huber IRLS, and standalone post-selection splitting.
+  \item \emph{Exact SOCP gain design and unified global guarantees (Theorems~\ref{thm:socp}--\ref{thm:global}):} We prove that maximizing the weakest-direction certified floor reduces exactly to a standard SOCP with a strictly unique optimal gain vector, establish an analytical slope test for strictly positive improvement, and prove global post-selection risk bounds for both zero-update and closed-form radial fallbacks.
+  \item \emph{Measured tracking gains and controlled validation:} On VoD eight-method common cohorts, Full cuts velocity RMSE relative to the unmodified MCTrack host by 12.89\% (clean, $N=1,947$), 11.38\% (1\%, $N=1,934$), and 6.30\% (5\%, $N=1,866$) and delivers the lowest pooled bivariate Gaussian NLL among all eight tested modes in every regime (2.263742, 2.268902, 2.299458). Across three 5\% replicate seeds ($N=1,952$), Full holds RMSE within 0.832--0.838~m/s with the lowest NLL per seed (Huber IRLS: 0.810--1.301~m/s), and on the clean original-seed active cohort (449 records) Full attains 0.328~m/s tangential RMSE versus 0.348~m/s for Radial (descriptive). Controlled positive-budget studies (clean clipping and bounded external corruption) demonstrate nonvacuous conditional risk reduction, while a 339-frame four-modality SJTU experiment confirms heterogeneous pipeline integration.
+\end{enumerate}
+
+Section~\ref{sec:prelim} reviews related work and preliminaries. Section~\ref{sec:problem} states the single-scan observation model, geometric bounds, and risk objective. Section~\ref{sec:method} constructs Gaussian fission certification, debiased channels, and prior clipping. Section~\ref{sec:certificates} proves the conditional risk transfer certificate and harmonic floor. Section~\ref{sec:optimization} develops the SOCP formulation, slope test, global fallback bounds, and Algorithm~\ref{alg:update}. Sections~\ref{sec:experiments}--\ref{sec:conclusion} present experiments and conclusions. Complete proofs, boundary notes, and a master symbol directory appear in Appendices~\ref{app:notation}--\ref{app:boundary}.
+
+\section{Related Work and Preliminaries}
+\label{sec:prelim}
+
+\subsection{Related Work}
+
+\emph{Doppler radar geometry and 3D MOT.} Instantaneous radial-Doppler regression underlies automotive radar ego-motion estimation from single and multiple Doppler sensors~\cite{kellner2013,kellner2014}. The View-of-Delft (VoD) dataset supplies synchronized 4D imaging radar, LiDAR, camera imagery, and 3D track annotations in urban traffic~\cite{vod}. For host tracking, MCTrack provides a modular CPU-realtime 3D MOT framework~\cite{mc}. Liu et al.~\cite{radar} benchmarked online 4D radar 3D MOT pipelines and released precomputed SMURF 3D detections~\cite{smurf} with standardized evaluation code. Fixing identical detections, host association logic, and single-scan radar clouds across all compared modes isolates the velocity-update module. For noisy unit LOS vectors, angle-of-arrival (AOA) localization work derives multiplicative and subtractive trigonometric moment debiasing~\cite{aoa}; we analyze how debiased two-channel statistics interact with data-dependent angular gating, shared prior errors, and bounded Doppler clipping in finite samples.
+
+\emph{Exact positioning against prior art.} Standard Doppler KF assumes exact LOS angles and zero-mean uncorrupted observations, exposing lateral velocity to noise amplification and gross outliers. Eight-step Huber IRLS resists outliers effectively in point RMSE via adaptive per-return reweighting, but lacks finite-sample conditional matrix risk bounds or selection-aware geometric certification. Standalone randomized splitting~\cite{rasines,fission} decouples selection from inference without modeling two-channel radar observability, trigonometric moment debiasing~\cite{aoa}, or bounded-interval Doppler clipping. The contribution here is specifically the coupled single-step conditional MSE matrix certificate linking these components under explicit assumptions; we make no priority claim over the individual building blocks.
+
+\emph{Post-selection inference, robust clipping, and conic optimization.} Reusing noisy observations for both selection and estimation distorts conditional sampling laws. Randomized splitting and data fission inject calibrated auxiliary noise to separate a single observation into independent screening and inference views~\cite{rasines,fission}. We apply conjugate Gaussian fission to decouple angular gating from velocity updates and invert a truncated noncentral chi-squared law (using monotone likelihood ratio properties of noncentral chi-squared families~\cite{lehmann2005}, with a self-contained Poisson-mixture proof in Appendix~\ref{app:selection}) to lower-bound the minimum geometric eigenvalue on accepted scans. To resist outliers, Huber M-estimation caps score influence~\cite{huber}; we combine clean tail truncation loss with bounded-interval outlier shifts in a conditional second-moment budget. Finally, standard and rotated second-order cone representations~\cite{lobo1998,alizadeh2003,mosek} turn weighted harmonic geometry gains and composite noise epigraphs into a convex program with a strictly unique optimal gain.
+
+\subsection{Conventions, Loewner Matrix Order, and Rotated Cones}
+
+All vectors are column vectors. Let $I_2\in\mathbb R^{2\times2}$ and $I_n\in\mathbb R^{n\times n}$ denote identity matrices, and $\mathbf1=(1,\dots,1)^T\in\mathbb R^n$ the all-ones vector. For vector $x$, $\|x\|=(x^Tx)^{1/2}$ is the Euclidean norm; for matrix $M$, $\|M\|=\sup_{\|x\|=1}\|Mx\|$ is the spectral norm and $\|M\|_F=(\operatorname{tr}(M^TM))^{1/2}$ is the Frobenius norm, obeying $\|Mx\|\le\|M\|\|x\|\le\|M\|_F\|x\|$. For $u\in\mathbb R$, $(u)_+=\max(u,0)$ and $\operatorname{clip}(u,-k,k)=\min(\max(u,-k),k)$ ($k>0$).
+
+For $n\ge2$ reflector-indexed quantities $\{x_1,\dots,x_n\}$, an overbar denotes the sample mean $\bar x=\frac{1}{n}\sum_{i=1}^n x_i$. Define the mean projector $J_m$ and centering projector $H$:
+\[
+J_m=\frac{\mathbf1\mathbf1^T}{n}\in\mathbb R^{n\times n},\qquad
+H=I_n-J_m=I_n-\frac{\mathbf1\mathbf1^T}{n}\in\mathbb R^{n\times n}.
+\]
+Thus $J_mx=\bar x\mathbf1$ extracts the common mean and $Hx=(x_1-\bar x,\dots,x_n-\bar x)^T$ extracts centered differences. Both are symmetric idempotent orthogonal projectors ($J_m^2=J_m$, $H^2=H$) satisfying $H\mathbf1=0$, $J_mH=0$, and $\operatorname{rank}(H)=\operatorname{tr}(H)=n-1$.
+
+For real symmetric matrices $X,Y\in\mathbb R^{2\times2}$, $\lambda_{\min}(X)$ and $\lambda_{\max}(X)$ denote extreme eigenvalues. The Loewner order $X\preceq Y$ (or $Y\succeq X$) means $Y-X$ is PSD, i.e., $q^TXq\le q^TYq$ for all $q\in\mathbb R^2$; strict positive definiteness is denoted $X\succ0$. Congruence preserves order ($X\preceq Y\implies MXM^T\preceq MYM^T$ for any real matrix $M$), and $X\preceq Y\implies\operatorname{tr}(X)\le\operatorname{tr}(Y)$, whereas trace reduction alone does not imply $X\preceq Y$. For $u_{\rm c},v_{\rm c}\ge0$ and $\zeta_{\rm c}\in\mathbb R$, multiplying $u_{\rm c}v_{\rm c}\ge\zeta_{\rm c}^2$ by $4$ gives exact equivalence---including at zero boundaries---to the rotated second-order cone constraint~\cite{lobo1998,alizadeh2003,mosek}:
+\[
+\left\|\begin{pmatrix}2\zeta_{\rm c}\\ u_{\rm c}-v_{\rm c}\end{pmatrix}\right\|\le u_{\rm c}+v_{\rm c},\qquad u_{\rm c}\ge0,\quad v_{\rm c}\ge0.
+\]
+
+\section{Single-Scan Observation Model, LOS Geometry, and Risk Objective}
+\label{sec:problem}
+
+This section formulates the single-scan 4D radar observation equations, characterizes multi-return LOS geometric anisotropy, and defines the uniform directional risk objective. Every symbol is introduced in place; Appendix~\ref{app:notation} provides a complete lookup directory.
+
+\subsection{Observation Model and Foundational Assumptions}
+
+Consider a planar rigid vehicle moving with unknown true horizontal velocity $v\in\mathbb R^2$ (m/s). Before fusing the current radar scan, the host tracker supplies a 2D velocity prior mean $m\in\mathbb R^2$ with prior error $e=v-m\in\mathbb R^2$ and PSD second-moment matrix $P=\mathbb E[ee^T]\in\mathbb R^{2\times2}$ ($P\succ0$). Define
+\begin{align*}
+p_0&=\lambda_{\min}(P)>0,\qquad p=\lambda_{\max}(P)\ge p_0,\\
+T_P&=\operatorname{tr}(P^2)=p_0^2+p^2.
+\end{align*}
+Suppose $n\ge2$ returns from the current scan are associated to the target (single-return scans $n=1$ use single-channel radial updating; Appendix~\ref{app:boundary}). Write $\theta_i\in\mathbb R$ (rad) for the unknown true azimuth of return $i\in\{1,\dots,n\}$ and $\theta=(\theta_1,\dots,\theta_n)^T\in\mathbb R^n$. Defining the unit LOS map $u(\vartheta)=(\cos\vartheta,\sin\vartheta)^T\in\mathbb R^2$, let $u_i=u(\theta_i)\in\mathbb R^2$ ($\|u_i\|=1$) and stack $u_1^T,\dots,u_n^T$ as rows of $U=[u_1,\dots,u_n]^T\in\mathbb R^{n\times2}$.
+
+Without multipath or micro-Doppler outliers, the ideal clean radial Doppler vector $d^0=(d_1^0,\dots,d_n^0)^T\in\mathbb R^n$ (after compensating ego-motion independent of current radar azimuths) equals $Uv$ plus zero-mean Doppler noise $\epsilon=(\epsilon_1,\dots,\epsilon_n)^T\in\mathbb R^n$. In practice, the sensor outputs a potentially corrupted radial Doppler vector $d=(d_1,\dots,d_n)^T\in\mathbb R^n$ and noisy azimuths $\phi=(\phi_1,\dots,\phi_n)^T\in\mathbb R^n$ perturbed by angular noise $\eta=(\eta_1,\dots,\eta_n)^T\in\mathbb R^n$:
+\begin{equation}\label{eq:model}
+\begin{aligned}
+v&=m+e,&\mathbb E e&=0,&\mathbb E[ee^T]&=P\succ0,\\
+d^0&=Uv+\epsilon,&\phi&=\theta+\eta.&&
+\end{aligned}
+\end{equation}
+For randomized angle splitting in Section~\ref{sec:method}, the algorithm fixes a deterministic ratio $\tau>0$ and draws independent auxiliary Gaussian noise $\xi\sim N(0,s^2I_n)$, where $s>0$ is the per-return azimuth noise standard deviation.
+
+\begin{assumption}[Fixed history and external arc-span bound]\label{as:fixed}
+Conditional on tracking history and external geometric evidence independent of current radar azimuths (e.g., 3D box extent and range), the return count $n\ge2$ and true azimuth vector $\theta\in\mathbb R^n$ are fixed constants, with rows $u_i^T=u(\theta_i)^T$ forming $U\in\mathbb R^{n\times2}$. True azimuths lie on a common unwrapped branch bounded by a known constant $D\in(0,\pi)$ ($\max_{i,j}|\theta_i-\theta_j|\le D$). Constants $m,P,r,s,\tau$ are fixed prior to observing the current scan, with $P\succ0$ and $r,s,\tau>0$.
+\end{assumption}
+
+\begin{assumption}[Error independence and Gaussian azimuth noise]\label{as:noise}
+Prior error $e$, clean Doppler noise $\epsilon$, angular noise $\eta$, and synthetic auxiliary noise $\xi$ are mutually independent, satisfying $\mathbb E\epsilon=0$, $\mathbb E[\epsilon\epsilon^T]=rI_n$, $\eta\sim N(0,s^2I_n)$, and $\xi\sim N(0,s^2I_n)$. Only angular noise $\eta$ (and synthetic $\xi$) must be Gaussian with known variance $s^2$; $e$ and $\epsilon$ require only zero means and finite second moments.
+\end{assumption}
+
+\subsection{True LOS Decomposition and Eigenvalue Sandwiching}
+
+Using the mean LOS $\bar u=\frac{1}{n}\sum_{i=1}^n u_i\in\mathbb R^2$ and centering projector $H$, the true planar information matrix $U^TU=\sum_{i=1}^n u_iu_i^T\in\mathbb R^{2\times2}$ splits into the mean-radial matrix $Q$ and centered-difference geometry matrix $G_d$:
+\begin{align*}
+Q&=\bar u\bar u^T,\qquad G_d=U^THU=\sum_{i=1}^n(u_i-\bar u)(u_i-\bar u)^T,\\
+U^TU&=nQ+G_d.
+\end{align*}
+Here $Q$ is rank-one along $\bar u$: because true azimuths lie within an arc of span $D\in(0,\pi)$, every $u_i$ projects onto the arc midpoint by at least $\cos(D/2)$, ensuring $\|\bar u\|^2\ge\cos^2(D/2)$. By contrast, $G_d$ captures inter-ray dispersion; when reflectors are collinear ($\theta_1=\dots=\theta_n$), $G_d=0$ and tangential velocity orthogonal to $\bar u$ is unobservable.
+
+Define the squared angular deviation sum $S$, arc curvature factor $c_D$, and weakest geometric eigenvalue $\lambda$:
+\begin{equation}\label{eq:geometry}
+\begin{aligned}
+S&=\|H\theta\|^2=\sum_{i=1}^n(\theta_i-\bar\theta)^2,\qquad
+c_D=\left(\frac{\sin D}{D}\right)^2,\\
+c_DS&\le\lambda:=\lambda_{\min}(U^TU)\le S.
+\end{aligned}
+\end{equation}
+Eq.~\eqref{eq:geometry} (proved in Appendix~\ref{app:selection}) sandwiches $\lambda$ tightly via $S$ (for $D=10^\circ\approx0.1745$~rad, $c_D\approx0.990$). Constants $(D,n,p_0)$ also fix five deterministic envelope parameters:
+\begin{equation}\label{eq:geom_consts}
+\begin{aligned}
+C&=\cos^2(D/2)\in(0,1),& S_*&=n(1-C),\\
+s_*&=\sqrt n(1-C),& \rho&=\max(C,1/2),\\
+c_0&=p_0^2C.&&
+\end{aligned}
+\end{equation}
+Because $\|\bar u\|^2\ge C$ and $\operatorname{tr}(U^TU)=n$, taking traces yields $\operatorname{tr}(G_d)=n(1-\|\bar u\|^2)\le n(1-C)=S_*$ and $\lambda\le\min(S_*,n/2)$.
+
+Eq.~\eqref{eq:geometry} clarifies why naive Gaussian KF updating $\widehat v_{\rm KF}=(P^{-1}+r^{-1}\widehat U^T\widehat U)^{-1}(P^{-1}m+r^{-1}\widehat U^Td)$ (plugging raw noisy $\phi$ into $\widehat U$) is brittle: when $\lambda\approx0$, lateral eigenvalues of $\widehat U^T\widehat U$ stem purely from angular noise $\eta$, projecting Doppler jitter and gross outliers $d_i-d_i^0$ onto the lateral axis. Moreover, gating on $\|H\phi\|^2$ and reusing $\phi$ inflates conditional tangential trace even at $\theta=0$ ($\lambda=0$), as shown by the collinear counterexample in Appendix~\ref{app:selection}.
+
+\subsection{Conditional Risk Matrix and Directional Objective}
+
+Section~\ref{sec:method} extracts a dedicated screening vector $A\in\mathbb R^n$ from $\phi$ for gating, clipping-interval selection, and gain optimization. Conditional on $A$, define the conditional $L^2$ norm $\|X\|_{2,A}=(\mathbb E[\|X\|^2\mid A])^{1/2}$. For a clipped velocity estimator $\widehat v_H\in\mathbb R^2$, define its \emph{uncentered conditional error second-moment matrix} (conditional risk matrix) $\mathcal R_H(A)$ and benchmark it against the prior risk $P$ in Loewner order:
+\begin{equation}\label{eq:riskgoal}
+\begin{aligned}
+\mathcal R_H(A)&=\mathbb E[(v-\widehat v_H)(v-\widehat v_H)^T\mid A],\\
+\mathcal R_H(A)&\preceq P-f(A)P^2.
+\end{aligned}
+\end{equation}
+Because $\mathcal R_H(A)$ is uncentered, any clipping bias is penalized automatically through its outer-product square. Furthermore, enforcing Loewner dominance~\eqref{eq:riskgoal} rather than scalar trace reduction $\operatorname{tr}\mathcal R_H(A)<\operatorname{tr}P$ protects weak lateral observability: for $P=I_2$, $\operatorname{diag}(0.20,1.44)$ reduces trace from $2$ to $1.64$ while inflating lateral MSE by $44\%$, whereas $f(A)>0$ in~\eqref{eq:riskgoal} guarantees along \emph{every unit direction} $q\in\mathbb R^2$ ($\|q\|=1$) that
+\begin{align*}
+q^T\mathcal R_H(A)q&\le q^TPq-f(A)\,q^TP^2q\\
+&=q^TPq-f(A)\|Pq\|^2<q^TPq,
+\end{align*}
+reducing radial and lateral MSE simultaneously by at least $f(A)\|Pq\|^2$ (and preserving $\mathcal R_H(A)\preceq P$ when $f(A)=0$).
+
+\section{Gaussian Fission Certification and Clipped Two-Channel Estimator}
+\label{sec:method}
+
+This section builds the estimator in three steps: conjugate Gaussian fission with a post-selection lower bound on $\lambda$, trigonometric-debiased mean/difference innovation channels, and prior-centered clipping under a two-part perturbation budget.
+
+\subsection{Conjugate Gaussian Fission and Geometric Certificate}
+
+Under Assumptions~\ref{as:fixed}--\ref{as:noise}, given $\tau>0$ and $\xi\sim N(0,s^2I_n)$, split $\phi=\theta+\eta$ into a screening branch $A\in\mathbb R^n$ and an update branch $B\in\mathbb R^n$:
+\begin{equation}\label{eq:fission}
+\begin{aligned}
+A&=\phi+\tau\xi,& B&=\phi-\tau^{-1}\xi,\\
+t_A&=s^2(1+\tau^2),& t&=s^2(1+\tau^{-2}).
+\end{aligned}
+\end{equation}
+For fixed $\theta$, $A-\theta\sim N(0,t_AI_n)$ and $B-\theta\sim N(0,tI_n)$, conserving Fisher information ($t_A^{-1}+t^{-1}=s^{-2}$) while zeroing cross-covariance: $\operatorname{Cov}(\eta+\tau\xi,\eta-\tau^{-1}\xi)=s^2I_n-\tau\tau^{-1}s^2I_n=0$. Joint Gaussianity and Assumption~\ref{as:noise} imply
+\[
+A\perp(B,e,\epsilon).
+\]
+Thus arbitrary nonlinear screening, interval selection, and gain optimization on $A$ leave $B\mid A\sim N(\theta,tI_n)$ undistorted and preserve the zero means and second moments of $(e,\epsilon)$.
+
+Angular gating inspects $A$ alone. Fix a minimum geometry threshold $\ell\in(0,n/2)$, false-acceptance tolerance $\alpha\in(0,1)$, and selective miscoverage tolerance $\delta\in(0,1)$. Writing $\nu=n-1$ and $F_{\nu,k}(\cdot)$ for the noncentral chi-squared CDF with noncentrality $k\ge0$ (with $(1-\alpha)$-quantile $F_{\nu,k}^{-1}(1-\alpha)$), define the spread statistic $T$, threshold $h$, and acceptance event $\mathcal A$:
+\begin{equation}\label{eq:gate}
+T=\frac{\|HA\|^2}{t_A},\quad
+h=F^{-1}_{\nu,\ell/(c_Dt_A)}(1-\alpha),\quad
+\mathcal A=\{T>h\}.
+\end{equation}
+Conditional on $\mathcal A=\{T>h\}$, $T$ follows a left-truncated noncentral chi-squared law. Inverting its conditional CDF gives the post-selection lower bound $L$ on $\lambda$:
+\begin{equation}\label{eq:lower}
+L=c_Dt_A\inf\left\{k\ge0:
+\frac{F_{\nu,k}(T)-F_{\nu,k}(h)}{1-F_{\nu,k}(h)}\le1-\delta\right\}
+\end{equation}
+(setting $L=0$ whenever the set is empty, $A\notin\mathcal A$, or numerical inversion fails). Combining $L$ with $\lambda\le\min(S_*,n/2)$ defines the selective design strength $x$:
+\begin{equation}\label{eq:design_x}
+x=\begin{cases}\min(L,S_*,n/2),&A\in\mathcal A,\\ 0,&A\notin\mathcal A.\end{cases}
+\end{equation}
+Crucially,~\eqref{eq:lower} does \emph{not} floor $L$ at $\max\{\ell,L\}$: a collinear target ($\lambda=0<\ell$) still crosses $h$ with probability up to $\alpha$, where $\max\{\ell,L\}\ge\ell>0=\lambda$ would collapse conditional coverage to $0$. Returning $L=0$ in the buffer zone above $h$ preserves $1-\delta$ coverage across all true geometries.
+
+\begin{proposition}[False-acceptance control and selective coverage]\label{prop:selection}
+Under Assumptions~\ref{as:fixed}--\ref{as:noise}, $\mathcal A$, $L$, and $x$ in~\eqref{eq:gate}--\eqref{eq:design_x} satisfy: (1) if $\lambda\le\ell$, then $\Pr_\theta(\mathcal A)\le\alpha$; and (2) for every fixed $\theta\in\mathbb R^n$ (whether $\lambda$ exceeds $\ell$ or not), $\Pr_\theta(x\le\lambda\mid\mathcal A)\ge\Pr_\theta(L\le\lambda\mid\mathcal A)\ge1-\delta$.
+\end{proposition}
+
+\emph{Proof sketch (full proof in Appendix~\ref{app:selection}).} Diagonalizing the rank-$\nu$ projector $H$ shows $T\sim\chi^2_\nu(k_0)$ with $k_0=S/t_A$. For $\lambda\le\ell$,~\eqref{eq:geometry} implies $k_0\le\ell/(c_Dt_A)$, so stochastic monotonicity yields $\Pr_\theta(T>h)\le\alpha$. Conditional on $\mathcal A=\{T>h\}$, evaluating the ratio in~\eqref{eq:lower} at $k=k_0$ yields a $\mathrm{Uniform}(0,1)$ variable by the probability integral transform, falling in $[0,1-\delta]$ with probability $1-\delta$; there $L\le c_Dt_Ak_0=c_DS\le\lambda$ and $x\le\lambda$.
+
+\subsection{Update-Branch Debiasing and Mean/Difference Channels}
+
+On update branch $B\mid A\sim N(\theta,tI_n)$, trigonometric curvature shrinks noisy LOS vectors inward: $\mathbb E[e^{\mathrm ik(B_i-\theta_i)}\mid A]=e^{-k^2t/2}$ implies $\mathbb E[u(B_i)\mid A]=e^{-t/2}u_i$ and $\mathbb E[u(B_i)u(B_i)^T\mid A]=e^{-2t}u_iu_i^T+\frac{1-e^{-2t}}{2}I_2$.
+
+\begin{definition}[Debiased moments and two-channel innovations]\label{def:channels}
+Given $B=(B_1,\dots,B_n)^T\in\mathbb R^n$ with variance $t=s^2(1+\tau^{-2})$, define the multiplicative debiased LOS vectors $y_i\in\mathbb R^2$, subtractive debiased outer products $C_i\in\mathbb R^{2\times2}$, and empirical geometry matrices $\widehat Q,\widehat G_d\in\mathbb R^{2\times2}$:
+\begin{equation}\label{eq:moments}
+\begin{aligned}
+y_i&=e^{t/2}u(B_i),\\
+C_i&=e^{2t}\left[u(B_i)u(B_i)^T-\tfrac{1-e^{-2t}}{2}I_2\right],\\
+\widehat Q&=\bar y\bar y^T+\frac{1}{n^2}\sum_{i=1}^n(C_i-y_iy_i^T),\qquad
+\widehat G_d=\sum_{i=1}^n C_i-n\widehat Q.
+\end{aligned}
+\end{equation}
+Stack $y_1^T,\dots,y_n^T$ into $Y=[y_1,\dots,y_n]^T\in\mathbb R^{n\times2}$. For any $\sigma(A)$-measurable gain $g=(g_m,g_d)^T\in\mathbb R_+^2$ and Doppler vector $\tilde d=(\tilde d_1,\dots,\tilde d_n)^T\in\mathbb R^n$, define the mean radial, centered-difference, and combined innovations in $\mathbb R^2$:
+\begin{align}
+z_m(\tilde d)&=\bar y\bar{\tilde d}-\widehat Qm,\qquad
+z_d(\tilde d)=Y^TH\tilde d-\widehat G_dm,\label{eq:channels_ind}\\
+z_g(\tilde d)&=g_mz_m(\tilde d)+g_dz_d(\tilde d).\label{eq:channels}
+\end{align}
+\end{definition}
+
+In $\bar y\bar y^T=n^{-2}\sum_iy_iy_i^T+n^{-2}\sum_{i\ne j}y_iy_j^T$, off-diagonal pairs satisfy $\mathbb E[y_iy_j^T\mid A]=u_iu_j^T$ by return independence, while $n^{-2}\sum_i(C_i-y_iy_i^T)$ replaces biased diagonal terms $y_iy_i^T$ with unbiased $C_i$, giving conditional unbiasedness:
+\begin{equation}\label{eq:truegeometry}
+\begin{aligned}
+\mathbb E[y_i\mid A]&=u_i,& \mathbb E[C_i\mid A]&=u_iu_i^T,\\
+\mathbb E[\widehat Q\mid A]&=Q,& \mathbb E[\widehat G_d\mid A]&=G_d.
+\end{aligned}
+\end{equation}
+The mean channel $z_m(\tilde d)=n^{-1}Y^TJ_m\tilde d-\widehat Qm$ collects radial Doppler even on collinear returns ($G_d=0$); the centered-difference channel $z_d(\tilde d)=Y^TH\tilde d-\widehat G_dm$ removes common radial motion via $H\mathbf1=0$ in $\mathbb R^n$ to isolate lateral Doppler gradients under gain $g_d$ ($g_m=n\gamma,g_d=\gamma$ recovers single-gain fusion). In velocity space $\mathbb R^2$, the channels share prior error $e$ and generally satisfy $QG_d\ne0$, motivating joint second-moment control in Section~\ref{sec:certificates}.
+
+\subsection{Prior-Centered Clipping and Two-Part Budget}
+
+Determine clipping centers $b_i\in\mathbb R$ and half-widths $k_i>0$ solely from $A$ and prior constants (e.g., $b_i=u(A_i)^Tm$ and $k_i=\min\{2\sqrt{u(A_i)^TPu(A_i)+r},4\,\mathrm{m/s}\}$), clip each return to $[b_i-k_i,b_i+k_i]$, and form the clipped estimator $\widehat v_H$ and clean reference $\widehat v_0$:
+\begin{equation}\label{eq:clip}
+\begin{aligned}
+d_i^H&=b_i+\operatorname{clip}(d_i-b_i,-k_i,k_i),\\
+\widehat v_0&=m+Pz_g(d^0),\qquad
+\widehat v_H=m+Pz_g(d^H).
+\end{aligned}
+\end{equation}
+Write $e_d^H=d^H-d^0\in\mathbb R^n$ for the clipped-to-clean discrepancy and $\Delta=z_g(d^H)-z_g(d^0)\in\mathbb R^2$ for the innovation shift. With $A,B,g,b_i,k_i,d^H$ defined, we state our third assumption.
+
+\begin{assumption}[$\sigma(A)$-measurable decisions and clipping budget]\label{as:budget}
+Gate decisions, gains $g=(g_m,g_d)^T\in\mathbb R_+^2$, clipping centers $b_i$, and half-widths $k_i>0$ are $\sigma(A)$-measurable functions of $A$ and prior constants. The discrepancy $e_d^H=d^H-d^0$ admits a finite $\sigma(A)$-measurable budget $R(A)\ge0$ (abbreviated $R$) with $\mathbb E[\|d^H-d^0\|^2\mid A]\le R^2$; invoking the factorized innovation perturbation bound additionally requires the explicit conditional independence hypothesis $(d^H-d^0)\perp B\mid A$ (otherwise Section~\ref{sec:certificates}.1 supplies a dependent-case bound without conditional independence).
+\end{assumption}
+
+If conditional on $A$, clean return $d_i^0$ has $L^2$ tail truncation loss outside $[b_i-k_i,b_i+k_i]$ bounded by $q_i\ge0$ and outlier probability at most $\pi_i\in[0,1]$, set
+\begin{equation}\label{eq:budget}
+\begin{aligned}
+q_i&\ge\|(|d_i^0-b_i|-k_i)_+\|_{2,A},\\
+\Pr(\text{return }i\text{ corrupted}\mid A)&\le\pi_i,\\
+R^2&=\sum_{i=1}^n(q_i+2k_i\sqrt{\pi_i})^2.
+\end{aligned}
+\end{equation}
+Eq.~\eqref{eq:budget} (proved in Appendix~\ref{app:clip} with closed-form Gaussian tail bounds for $q_i$) requires neither cross-return outlier independence nor bounded pre-clipping magnitudes: trapped inside $[b_i-k_i,b_i+k_i]$, any corrupted reading lies within $2k_i$ of its clipped clean counterpart, contributing at most $2k_i\sqrt{\pi_i}$ in conditional $L^2$ norm.
+
+\section{Single-Step Conditional Matrix Risk Certificates}
+\label{sec:certificates}
+
+Fix a screening realization $A$. For $\widehat v_H=m+Pz_g(d^H)$ and any $g\in\mathbb R_+^2$, this section derives an observable Loewner upper bound on $\mathcal R_H(A)$ via clean/clipping noise envelopes, a $2\times2$ coupling kernel, the clean-to-clipped risk transfer theorem, and a weakest-direction harmonic floor.
+
+\subsection{Clean Risk Identity and Two-Channel Noise Envelopes}
+
+For the clean reference $\widehat v_0=m+Pz_g(d^0)$ under $d^0=Uv+\epsilon$, define $\mathcal R_0(A)=\mathbb E[(v-\widehat v_0)(v-\widehat v_0)^T\mid A]$. By~\eqref{eq:truegeometry} and $A\perp(B,e,\epsilon)$, averaging over $(B,\epsilon)$ given $(A,v)$ yields $\mathbb E[z_g(d^0)\mid A,v]=(g_mQ+g_dG_d)(v-m)$. Setting $G_g=g_mQ+g_dG_d$ and $\Omega_g=\mathbb E[z_g(d^0)z_g(d^0)^T\mid A]$, expanding $v-\widehat v_0=e-Pz_g(d^0)$ with $\mathbb E[ez_g(d^0)^T\mid A]=PG_g$ gives
+\begin{equation}\label{eq:cleanidentity}
+\mathcal R_0(A)-P=P(\Omega_g-2G_g)P.
+\end{equation}
+For $t=0$, $\Omega_g$ equals $G_gPG_g+r(g_m^2Q/n+g_d^2G_d)$; for $t>0$, debiased angle fluctuations add isotropic variance, and clipping adds $\Delta=z_g(d^H)-z_g(d^0)$.
+
+\begin{definition}[Noise envelopes $\beta(g)$ and $D_g$]\label{def:envelopes}
+Given $(n,P,m,r,t,D,R)$ under Assumptions~\ref{as:fixed}--\ref{as:budget} and $S_*$ from~\eqref{eq:geom_consts}, define
+\begin{align*}
+\zeta&=e^t-1,\qquad
+\psi=\tfrac{1}{4}(e^{4t}-1)-\sinh(2t)+\sinh t,\\
+\varphi&=(e^t-1)\sinh t+\sinh^2t.
+\end{align*}
+For $g=(g_m,g_d)^T\in\mathbb R_+^2$, set $A_g=\sqrt{g_m^2/n+S_*g_d^2}\ge0$, $j_g=g_m/n^2+(1-1/n)g_d$, and $l_g=g_d-g_m/n$, and define:
+\begin{align}
+\beta(g)&=\left[pA_g^2+r\!\left(\frac{g_m^2}{n^2}+(n-1)g_d^2\right)\right]\!\sinh t\notag\\
+&\quad+\|m\|^2\!\left[\bigl(\sqrt{n\psi}\,j_g+\sqrt{\sinh t}\,A_g\bigr)^2\right.\notag\\
+&\quad\qquad\qquad\left.+\left(1-\frac{1}{n}\right)\varphi l_g^2\right],\label{eq:beta}\\
+D_g&=R\sqrt{\frac{g_m^2}{n}\left(1+\frac{\zeta}{n}\right)+g_d^2[S_*+(n-1)\zeta]}.\label{eq:dg}
+\end{align}
+\end{definition}
+
+Note that $\psi=2t^2+O(t^3)$ and $\varphi=2t^2+O(t^3)$: symmetric single-return debiased residuals cancel first-order angular noise multiplying $\|m\|^2$, preventing fast priors from amplifying azimuth jitter, while terms multiplying $p,r$, and $A_g^2$ remain $O(t)$ with factors $1/n$ and $S_*=n\sin^2(D/2)\ll n$.
+
+\begin{lemma}[Clean innovation second-moment bound]\label{lem:clean}
+Under Assumptions~\ref{as:fixed}--\ref{as:noise}, every $\sigma(A)$-measurable $g=(g_m,g_d)^T\in\mathbb R_+^2$ satisfies
+\begin{equation}\label{eq:cleanbound}
+\Omega_g\preceq G_gPG_g+r\left(\frac{g_m^2}{n}Q+g_d^2G_d\right)+\beta(g)I_2.
+\end{equation}
+\end{lemma}
+
+\begin{lemma}[Clipped-innovation perturbation bound]\label{lem:clip}
+Under Assumptions~\ref{as:fixed}--\ref{as:budget}, if $(d^H-d^0)\perp B\mid A$ holds, then $\Delta=z_g(d^H)-z_g(d^0)$ satisfies $\|\Delta\|_{2,A}\le D_g$ with $D_g$ in~\eqref{eq:dg}. Without assuming $(d^H-d^0)\perp B\mid A$, the same budget $R$ guarantees $\|\Delta\|_{2,A}\le D_g^{\rm dep}:=R\sqrt{ne^t}\max(g_m/n,g_d)$.
+\end{lemma}
+
+Lemma~\ref{lem:clean} splits $z_g(d^0)$ into four uncorrelated terms and evaluates fourth-order Gaussian trigonometric moments (Appendix~\ref{app:moments}); Lemma~\ref{lem:clip} uses $\Delta=Y^T[(g_m/n)J_m+g_dH](d^H-d^0)$ and $\mathbb E[YY^T\mid A]=UU^T+\zeta I_n$ (Appendix~\ref{app:clip}).
+
+\subsection{Cross-Channel Coupling Kernel and Net-Improvement Matrix}
+
+To dominate $G_gPG_g+r(g_m^2Q/n+g_d^2G_d)$---including cross terms $g_mg_d(QPG_d+G_dPQ)$---by $-2G_g$ in~\eqref{eq:cleanidentity}, we introduce a $2\times2$ PSD coupling kernel.
+
+\begin{definition}[Coupling kernel $K$, matrix $W$, and harmonic floor $\mathcal H$]\label{def:coupling}
+Using $(n,p,r)$ from Assumptions~\ref{as:fixed}--\ref{as:noise} and $(C,S_*,s_*)$ from~\eqref{eq:geom_consts}, define the symmetric $2\times2$ coupling kernel $K$, net-improvement weights $w=(w_m,w_d)^T\in\mathbb R_+^2$, and clean net-improvement matrix $W\in\mathbb R^{2\times2}$:
+\begin{equation}\label{eq:coupling}
+\begin{aligned}
+K&=\begin{pmatrix}p+r/n&ps_*\\ ps_*&pS_*+r\end{pmatrix},\\
+W&=w_mQ+w_dG_d,\\
+\operatorname{diag}(2g-w)&\succeq\operatorname{diag}(g)K\operatorname{diag}(g).
+\end{aligned}
+\end{equation}
+Define the weighted harmonic mean $\mathcal H:\mathbb R_+^2\to\mathbb R_+$:
+\begin{equation}\label{eq:harmonic}
+\mathcal H(w)=\begin{cases}\dfrac{w_mw_d}{S_*w_d+Cw_m},&w\in\mathbb R_+^2\setminus\{0\},\\[6pt] 0,&w=0.\end{cases}
+\end{equation}
+\end{definition}
+
+Because $D\in(0,\pi)$ implies $C\in(0,1)$ and $S_*=n(1-C)>0$, the denominator $S_*w_d+Cw_m$ is strictly positive on $\mathbb R_+^2\setminus\{0\}$ with $\mathcal H(w)\to0$ continuously as $w\to0$; also $S_*-s_*^2=nC(1-C)>0$ implies $\det K=p^2(S_*-s_*^2)+pr(1+S_*/n)+r^2/n>0$ and $K\succ0$. Unlike equal 50--50 splitting ($2\omega_1\omega_2\le\omega_1^2+\omega_2^2$), the PSD constraint~\eqref{eq:coupling} lets the high-SNR radial channel absorb more cross-channel overhead, freeing lateral weight $w_d$.
+
+\begin{lemma}[Joint cross-channel coupling control]\label{lem:coupling}
+Under Assumptions~\ref{as:fixed}--\ref{as:noise} and Lemma~\ref{lem:clean}, any $g=(g_m,g_d)^T\ge0$ and $w=(w_m,w_d)^T\ge0$ satisfying~\eqref{eq:coupling} yield $W\succeq0$ and
+\[
+\mathcal R_0(A)\preceq P-PWP+\beta(g)P^2.
+\]
+\end{lemma}
+
+Lemma~\ref{lem:coupling} bounds $|q^TQG_dq|\le s_*\sqrt{q^TQq}\sqrt{q^TG_dq}$ via a convex circular-sector midpoint inequality (Appendix~\ref{app:geometry}).
+
+\subsection{Matrix Risk Transfer Theorem and Directional Certificate}
+
+Our first main theorem transfers clean matrix risk bounds to clipped updates under \emph{arbitrary correlation between clipping/outlier shifts and $(e,\epsilon)$}.
+
+\begin{theorem}[Clean-to-clipped matrix risk transfer]\label{thm:transfer}
+Fix screening branch $A$. Suppose $W\succeq0$ satisfies
+\[
+\mathcal R_0(A)\preceq P-PWP+\beta(g)P^2,
+\]
+and $\Delta=z_g(d^H)-z_g(d^0)$ satisfies $\|\Delta\|_{2,A}\le D_g$ (supplied for our two-channel model under Assumptions~\ref{as:fixed}--\ref{as:budget} by Lemmas~\ref{lem:clean}--\ref{lem:coupling}, or with $D_g^{\rm dep}$ from Lemma~\ref{lem:clip} without $(d^H-d^0)\perp B\mid A$). Then the clipped conditional risk obeys
+\begin{equation}\label{eq:transfer}
+\begin{aligned}
+\mathcal R_H(A)&\preceq P-PWP+\mathcal B(g)P^2,\\
+\mathcal B(g)&=\left(\sqrt{\beta(g)}+D_g\right)^2+\frac{2D_g}{\sqrt{p_0}}.
+\end{aligned}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+From~\eqref{eq:clip}, $\widehat v_H=\widehat v_0+P\Delta$, so $v-\widehat v_H=(v-\widehat v_0)-P\Delta$. For any unit vector $q\in\mathbb R^2$ ($\|q\|=1$), set $X=q^TP^{-1}(v-\widehat v_0)$ and $Y=q^T\Delta$, giving $q^TP^{-1}(v-\widehat v_H)=X-Y$. Congruence of $\mathcal R_0(A)\preceq P-PWP+\beta(g)P^2$ by $P^{-1}$ yields
+\[
+\mathbb E[X^2\mid A]=q^TP^{-1}\mathcal R_0(A)P^{-1}q\le q^T(P^{-1}-W)q+\beta(g).
+\]
+Since $W\succeq0$ and $\lambda_{\max}(P^{-1})=p_0^{-1}$, dropping $-q^TWq\le0$ gives $\|X\|_{2,A}\le\sqrt{p_0^{-1}+\beta(g)}\le p_0^{-1/2}+\sqrt{\beta(g)}$, while $\|q\|=1$ gives $\|Y\|_{2,A}\le\|\Delta\|_{2,A}\le D_g$. Applying conditional Cauchy--Schwarz ($-2\mathbb E[XY\mid A]\le 2\|X\|_{2,A}\|Y\|_{2,A}$) in $\mathbb E[(X-Y)^2\mid A]$ yields
+\begin{align*}
+\mathbb E[(X-Y)^2\mid A]
+&\le q^T(P^{-1}-W)q+\beta(g)\\
+&\quad+2D_g\!\left(p_0^{-1/2}+\sqrt{\beta(g)}\right)+D_g^2\\
+&=q^T(P^{-1}-W)q+\mathcal B(g).
+\end{align*}
+Holding for all unit $q\in\mathbb R^2$ implies $P^{-1}\mathcal R_H(A)P^{-1}\preceq P^{-1}-W+\mathcal B(g)I_2$; congruence by $P\succ0$ proves~\eqref{eq:transfer}. (Appendix~\ref{app:clip} gives an equivalent additive error split.)
+\end{proof}
+
+At $R=0$ ($D_g=0$), $\mathcal B(g)=\beta(g)$ identically, and~\eqref{eq:transfer} applies to every feasible $W=w_mQ+w_dG_d$ (including radial-only $w_d=0$ and $\lambda<x$).
+
+\begin{lemma}[Harmonic directional floor and trace bound]\label{lem:geometry}
+Suppose $w=(w_m,w_d)^T\ge0$ satisfies $w_d\ge w_m/n$, with $W=w_mQ+w_dG_d$. Whenever $\lambda\ge x\ge0$, $W\succeq\rho x\mathcal H(w)I_2$ holds ($\rho,c_0$ in~\eqref{eq:geom_consts}; $\mathcal H(w)$ in~\eqref{eq:harmonic}). Combined with Theorem~\ref{thm:transfer}: (1) on $\{\lambda\ge x\}$,~\eqref{eq:riskgoal} holds with $f=\rho x\mathcal H(w)-\mathcal B(g)$, i.e., $\mathcal R_H(A)\preceq P-fP^2$; and (2) unconditionally, $\operatorname{tr}(\mathcal R_H(A)-P)\le -c_0w_m+T_P\mathcal B(g)$.
+\end{lemma}
+
+Lemma~\ref{lem:geometry} bounds $\lambda_{\min}(W)=\det W/\lambda_{\max}(W)$ in closed form (Appendix~\ref{app:geometry}).
+
+\section{Conic Gain Optimization, Fallbacks, and Global Guarantees}
+\label{sec:optimization}
+
+This section optimizes the certified floor $f=\rho x\mathcal H(w)-\mathcal B(g)$, proves exact SOCP equivalence and strict gain uniqueness, derives an analytical slope test for $f>0$, establishes global post-selection risk bounds under unified fallbacks, and summarizes the complete single-scan update algorithm.
+
+\subsection{Gain Optimization, SOCP Equivalence, and Uniqueness}
+
+Given $x\in[0,n/2]$ and $R\ge0$ fixed on $A$, Lemmas~\ref{lem:coupling}--\ref{lem:geometry} and Theorem~\ref{thm:transfer} yield the gain-design program:
+\begin{equation}\label{eq:program}
+\begin{aligned}
+\max_{g,w}\quad&f(g,w)=\rho x\mathcal H(w)-\mathcal B(g)\\
+\mathrm{s.t.}\quad&g,w\ge0,\quad w_d\ge w_m/n,\\
+&\operatorname{diag}(2g-w)\succeq\operatorname{diag}(g)K\operatorname{diag}(g),\\
+&c_0w_m\ge T_P\mathcal B(g).
+\end{aligned}
+\end{equation}
+Here $w_d\ge w_m/n$ pairs with $\mathcal H(w)$ to bound the weakest axis, the PSD constraint allocates quadratic and cross-channel losses, and $c_0w_m\ge T_P\mathcal B(g)$ acts as an \emph{unconditional trace fuse} enforcing $\operatorname{tr}\mathcal R_H(A)\le\operatorname{tr}P$ via Lemma~\ref{lem:geometry}(2) even on miscovered scans ($L>\lambda$).
+
+\begin{theorem}[SOCP equivalence, attainment, and unique gains]\label{thm:socp}
+Let $n\ge2$, $P\succ0$, $r>0$, $t>0$, and $0<D<\pi$. For any finite budget $R\ge0$ and design strength $x\in[0,n/2]$ (with $\beta(g),D_g,\mathcal B(g),K,\mathcal H(w)$ defined by Definitions~\ref{def:envelopes}--\ref{def:coupling} and~\eqref{eq:transfer}), Program~\eqref{eq:program} is strictly equivalent to a standard SOCP, attains a finite maximum $f^*\ge0$ on a nonempty compact feasible set, and admits a strictly unique optimal gain vector $g^*=(g_m^*,g_d^*)^T\in\mathbb R_+^2$.
+\end{theorem}
+
+\emph{Proof insight and solver (full proof in Appendix~\ref{app:socp}).} (1) \emph{Conic form:} The hypograph $h_*\le\mathcal H(w)$ yields a rotated cone $(w_m-S_*h_*)(w_d-Ch_*)\ge S_*Ch_*^2$; splitting $K=\operatorname{diag}(\kappa)+v_Kv_K^T$ ($\kappa>0$) turns~\eqref{eq:coupling} into two rotated cones plus a simplex bound; and $\sqrt{\beta(g)}$ and $D_g$ are Euclidean norms on $g\ge0$ represented via cascaded second-order and rotated cones. (2) \emph{Attainment and uniqueness:} $(0,0)$ is feasible ($f=0$), and $2g_i-w_i\ge K_{ii}g_i^2$ confines feasible gains to $[0,2/K_{11}]\times[0,2/K_{22}]$, ensuring attainment of $f^*\ge0$. Strict uniqueness of $g^*$ follows from \emph{strict convexity} of $\mathcal B(g)$ on $\mathbb R_+^2$ (non-collinear pairs trigger strict triangle inequality via positive coordinate weights in~\eqref{eq:beta}; collinear rays have strictly positive quadratic curvature $(\sqrt{\beta(\tilde g)}+D_{\tilde g})^2\ge\beta(\tilde g)>0$). (3) \emph{Implemented approximate solver vs.\ exact Theorem~\ref{thm:socp}:} Theorem~\ref{thm:socp} proves existence and strict uniqueness of the \emph{exact} global maximizer $g^*$. In the runtime CPU implementation (\texttt{src/fusion/selective.py}), for fixed $g$ optimal $w^*(g)$ solves a scalar quadratic in $O(1)$ time (Appendix~\ref{app:socp}), and the solver searches $[0,2/K_{11}]\times[0,2/K_{22}]$ via a $12\times12$ hybrid log/linear grid (plus a small-step ray scan near the origin), Nelder--Mead refinement (\texttt{xatol=1e-9}, \texttt{fatol=1e-11}, \texttt{maxiter=350}), and a final feasibility check (\texttt{tol=1e-9}). Section~\ref{sec:experiments}.6 runs an independent numerical cross-check of this runtime solver using a four-variable SLSQP formulation over 54 cases (216 starts; max improvement $2.72\times10^{-11}$). Because no interior-point conic solver is available in the test environment, this local search does not certify the global optimality gap.
+
+\subsection{Slope Criterion for Strictly Positive Improvement}
+
+Writing $\tilde g=(\tilde g_m,\tilde g_d)^T$ for a gain ray direction (distinct from Doppler $d\in\mathbb R^n$) and $D_{\tilde g}$ for~\eqref{eq:dg} at $g=\tilde g$, the next proposition determines when $f^*>0$ exists.
+
+\begin{proposition}[Positive-improvement slope criterion]\label{prop:positive}
+Under Theorem~\ref{thm:socp}, Program~\eqref{eq:program} admits a feasible point with $f(g,w)>0$ if and only if some $\tilde g=(\tilde g_m,\tilde g_d)^T\in\mathbb R_+^2$ ($\tilde g_d\ge\tilde g_m/n$) simultaneously satisfies
+\begin{equation}\label{eq:positive}
+\rho x\mathcal H(2\tilde g)>\frac{2D_{\tilde g}}{\sqrt{p_0}},\qquad
+2c_0\tilde g_m>\frac{2T_PD_{\tilde g}}{\sqrt{p_0}}.
+\end{equation}
+\end{proposition}
+
+Along $g=\varepsilon\tilde g$ ($\varepsilon\downarrow0$), signal gain scales as $O(\varepsilon)$, clean angular noise vanishes as $O(\varepsilon^2)$, and clipping cost carries the linear slope $\frac{2D_{\tilde g}}{\sqrt{p_0}}\varepsilon$ (Appendix~\ref{app:socp}). At $R=0$, any $x>0$ yields $f^*>0$; at $R>0$, $f^*>0$ requires both signal and trace slopes to exceed the clipping slope, otherwise returning $g^*=(0,0)^T$.
+
+\subsection{Unified Fallbacks, Global Bounds, and Algorithm}
+
+Connecting random screening draws $A$ to conditional certificates requires one post-selection rule: \emph{gate rejection ($A\notin\mathcal A$) and non-positive or unverified gains inside $\mathcal A$ must execute the same preselected fallback}.
+
+Under \emph{zero-update fallback}, fallback frames retain $\widehat v_H=m$ ($g=(0,0)^T$, $\mathcal R_H(A)=P$, reported $f(A)=0$).
+
+\begin{theorem}[Global risk guarantee: zero-update fallback]\label{thm:global}
+Suppose Assumptions~\ref{as:fixed}--\ref{as:budget} and Lemmas~\ref{lem:clean}--\ref{lem:geometry} hold, with $L,x$ in~\eqref{eq:lower}--\eqref{eq:design_x}. If the algorithm runs a verified feasible update $\widehat v_H=m+Pz_g(d^H)$ with $f(A)>0$ only when $A\in\mathcal A$, and retains $\widehat v_H=m$ with $f(A)=0$ otherwise, then every fixed $\theta\in\mathbb R^n$ satisfies
+\begin{equation}\label{eq:globalzero}
+\begin{aligned}
+\Pr_\theta\left\{\mathcal R_H(A)\preceq P-f(A)P^2\;\middle|\;\mathcal A\right\}&\ge1-\delta,\\
+\Pr_\theta\left\{\mathcal R_H(A)\npreceq P\right\}&\le\delta\Pr_\theta(\mathcal A).
+\end{aligned}
+\end{equation}
+Whenever $\lambda\le\ell$, unconditional violation obeys $\Pr_\theta\{\mathcal R_H(A)\npreceq P\}\le\delta\alpha$ (outer $\Pr_\theta$ averages over $A$; inner $\mathcal R_H(A)$ conditions on $A$).
+\end{theorem}
+
+Theorem~\ref{thm:global} (Appendix~\ref{app:global}) follows from event inclusion: on $\mathcal A\cap\{L\le\lambda\}$, both verified dual-channel updates and zero-update fallbacks satisfy $\mathcal R_H(A)\preceq P-f(A)P^2$. The first bound in~\eqref{eq:globalzero} conditions on the full event $\mathcal A$ (discarding $f(A)=0$ frames post hoc invalidates $1-\delta$ coverage).
+
+To harvest radial Doppler on fallback scans, \emph{closed-form radial fallback} sets $g=(a,0)^T$ across all fallback scans by minimizing the unconditional 2D trace bound $-c_0w_m+T_P\mathcal B(a,0)$ ($w_m=2a-K_{11}a^2,w_d=0$), obtained directly by taking the trace of Theorem~\ref{thm:transfer}'s matrix bound with $W=w_mQ$ and $\operatorname{tr}(PQP)\ge p_0^2C=c_0$ (without requiring $w_d\ge w_m/n$):
+\begin{equation}\label{eq:radial}
+\begin{aligned}
+D_1&=D_{(1,0)},\qquad B_1=\left(\sqrt{\beta(1,0)}+D_1\right)^2,\\
+a&=\frac{[c_0-T_PD_1/\sqrt{p_0}]_+}{c_0K_{11}+T_PB_1},\qquad g=(a,0)^T.
+\end{aligned}
+\end{equation}
+On any fallback scan satisfying Assumption~\ref{as:budget} (Appendix~\ref{app:global}):
+\begin{equation}\label{eq:radialbound}
+\begin{aligned}
+\mathcal R_{\rm rad}(A)&\preceq P-w_mPQP+\mathcal B(a,0)P^2\\
+&\preceq P+\mathcal B(a,0)P^2,\\
+\operatorname{tr}(\mathcal R_{\rm rad}(A)-P)&\le -\frac{[c_0-T_PD_1/\sqrt{p_0}]_+^2}{c_0K_{11}+T_PB_1}\le0.
+\end{aligned}
+\end{equation}
+Writing $\mathcal U\subseteq\mathcal A$ for verified dual-channel execution and applying~\eqref{eq:radial} across $\mathcal U^c$, define
+\begin{equation}\label{eq:effective}
+\begin{aligned}
+f_{\rm eff}(A)&=\begin{cases}f(A),&A\in\mathcal U,\\ -\mathcal B(a(A),0),&A\notin\mathcal U,\end{cases}\\
+P_{\rm base}(A)&=P+\mathbf1_{\mathcal U^c}(A)\,\mathcal B(a(A),0)P^2.
+\end{aligned}
+\end{equation}
+Whenever valid conditional budgets hold across $\mathcal U^c$, identical event inclusion yields
+\begin{equation}\label{eq:globalradial}
+\begin{aligned}
+\Pr_\theta\left\{\mathcal R_H(A)\preceq P-f_{\rm eff}(A)P^2\;\middle|\;\mathcal A\right\}&\ge1-\delta,\\
+\Pr_\theta\left\{\mathcal R_H(A)\npreceq P_{\rm base}(A)\right\}&\le\delta\Pr_\theta(\mathcal A).
+\end{aligned}
+\end{equation}
+Zero-update fallback preserves exact dominance over $P$, whereas radial fallback monotonically reduces total trace while requiring $\mathcal B(a,0)P^2$ tangential slack (shown necessary on collinear targets in Appendix~\ref{app:global}).
+
+\begin{algorithm}[t]
+\caption{Selective two-channel Doppler update ($n\ge2$)}
+\label{alg:update}
+\begin{algorithmic}[1]
+\Require Prior $(m,P)$, scan $(d,\phi)$, constants $(D,r,s,\tau,\ell,\alpha,\delta)$, budget rule, fallback mode (zero or radial).
+\State Draw $(A,B)$ via~\eqref{eq:fission}; fix $[b_i-k_i,b_i+k_i]$ and budget $R(A)$ from $A$ and prior constants alone.
+\State Compute $T,h$ on $A$ via~\eqref{eq:gate}. If $T>h$, invert~\eqref{eq:lower}--\eqref{eq:design_x} for $L$ and set $x=\min(L,S_*,n/2)$; else set $x=0$.
+\State If $T>h$ and $x>0$, solve~\eqref{eq:program} and verify all constraints. If feasible with $f(A)>0$, take unique $g=(g_m^*,g_d^*)^T$.
+\State Otherwise, apply the preselected fallback: $g=(0,0)^T$ or closed-form radial gain $g=(a,0)^T$ via~\eqref{eq:radial}.
+\State Compute $(\bar y,Y,\widehat Q,\widehat G_d)$ on $B$ via~\eqref{eq:moments}; output $\widehat v_H=m+Pz_g(d^H)$ and branch tag via~\eqref{eq:channels} and~\eqref{eq:clip}.
+\end{algorithmic}
+\end{algorithm}
+
+\emph{Certificate scope vs.\ online engineering mode.} On finite clipping intervals with nondegenerate Gaussian clean tails, $\mathbb E[\|d^H-d^0\|^2\mid A]>0$ even without corruption, so $R=0$ is not a valid generic clipping budget. Accordingly, online tracking with $R=0$, unsplit single-return updates ($n=1$), and multi-frame Schur covariance proxies do not instantiate Theorems~\ref{thm:transfer}--\ref{thm:global}; Section~\ref{sec:experiments}.6 separately examines the controlled positive-budget clean-clipping (9 cells, 900,000 draws) and bounded external-corruption (12 cells, 1,200,000 draws) regimes, the 1,600-draw conditional gate diagnostic, and the 54-case independent numerical cross-check, whereas VoD tests operational tracking performance. Likewise, both~\eqref{eq:globalzero} and~\eqref{eq:globalradial} condition on the complete gate event $\mathcal A$ (not post-hoc selected $f(A)>0$ scans) and require $\sigma(A)$-measurable valid budgets across every fallback region $\mathcal U^c$.
+
+\emph{Multi-frame engineering interface.} Embedding Algorithm~\ref{alg:update} (solving step~3 exactly in theory, or via the approximate feasible grid/Nelder--Mead routine above at runtime) into a 4D position-velocity tracker ($x_{\rm state}=(p_{\rm xy}^T,v^T)^T\in\mathbb R^4$, covariance $\Sigma\succ0$) adds two interfaces (Appendix~\ref{app:boundary}): (1) single-return scans ($n=1,H=0$) apply~\eqref{eq:radial} directly on raw $\phi_1$ ($t=s^2$) online without splitting; (2) closed-loop modes (Full and Radial) shift position via $\Delta p_{\rm xy}=P_{pv}P^{-1}(\widehat v_H-m)$ and update $\Sigma_+\succ0$ via exact Schur complement congruence using a floor-clamped, prior-capped proxy $P_+\succ0$. Table~\ref{tab:interfaces} summarizes all module interfaces.
+
+\begin{table*}[t]
+  \centering\footnotesize
+  \caption{Summary of encapsulated module interfaces and multi-frame engineering boundaries.}
+  \label{tab:interfaces}
+  \begin{tabularx}{\textwidth}{@{}lllX@{}}
+    \toprule
+    Module stage & Inputs & Outputs & Key guarantee and scope\\\midrule
+    Fission \& gate (Sec.~\ref{sec:method}.1) & $\phi,\tau,\xi,D$ & $(A,B),\mathcal A,L,x$ & $A\perp(B,e,\epsilon)$; $\Pr_\theta(x\le\lambda\mid\mathcal A)\ge1-\delta$ (Prop.~\ref{prop:selection})\\
+    Channels \& clip (Sec.~\ref{sec:method}.2--3) & $B,d,m,b_i,k_i,g$ & $z_m,z_d,\widehat v_H,R$ & Unbiased $\widehat Q,\widehat G_d$; two-part tail/outlier budget~\eqref{eq:budget}\\
+    Risk certificates (Sec.~\ref{sec:certificates}) & $g,w,R,x$ & $\beta(g),D_g,W,\mathcal B(g)$ & Correlation-free clean-to-clipped transfer (Thm.~\ref{thm:transfer}, Lemmas~\ref{lem:clean}--\ref{lem:geometry})\\
+    SOCP \& fallback (Sec.~\ref{sec:optimization}) & $x,R,K,P$ & Unique $g^*$ or fallback & Unique SOCP gain (Thm.~\ref{thm:socp}); global selective bounds (Thm.~\ref{thm:global})\\
+    Closed-loop proxy (App.~\ref{app:boundary}) & $\widehat v_H,P_{pv},P_+$ & $(\Delta p_{\rm xy},\Sigma_+)$ & Exact SPD Schur congruence used as an engineering covariance proxy\\
+    \bottomrule
+  \end{tabularx}
+\end{table*}
+
+\section{Experimental Evaluation}
+\label{sec:experiments}
+
+We evaluate the framework on a public automotive 4D radar benchmark and a four-modality vehicle recording, examining: (1) velocity accuracy on public 3D detections; (2) robustness to severe Doppler impulse outliers; (3) the RMSE vs.\ paired Gaussian NLL trade-off; and (4) operation inside a surround multi-radar, LiDAR, and camera pipeline.
+
+\subsection{Setup and Eight Compared Modes}
+
+Quantitative experiments span all four continuous Car validation sequences (\texttt{00}, \texttt{08}, \texttt{12}, \texttt{18}; 1,296 frames) of VoD~\cite{vod} under three outlier rates and eight update modes ($3\times8=24$ full-split runs). All modes share identical public SMURF 3D detections~\cite{smurf,radar}, unmodified MCTrack association~\cite{mc}, and single-scan 4D radar clouds; ground-truth (GT) IDs are used strictly for offline scoring. Reference planar velocities come from finite differences of GT box centers (0.2~s central internally, 0.1~s one-sided at endpoints), scored on non-birth frames under 2~m Hungarian matching.
+
+Parameters come from two documented sources: Doppler variance ($\approx0.1007\,\mathrm{(m/s)^2}$, rounded to $r=0.10\,\mathrm{(m/s)^2}$) and process-noise sweep were calibrated on \texttt{train.txt} (5,139 frames; zero overlap with the four validation scenes: \texttt{00}: 544, \texttt{08}: 35, \texttt{12}: 434, \texttt{18}: 283 frames, though validation sequences were inspected diagnostically during earlier development, so this is not a blind holdout claim), while angle/gating settings are fixed design parameters ($s=0.7^\circ$, $\tau=1.5$, $\ell=0.005$, $\alpha=0.05$, $\delta=0.10$, $b_i=u(A_i)^Tm$, and $k_i=\min\{2\sqrt{u(A_i)^TPu(A_i)+r},4\,\mathrm{m/s}\}$). Online tracking runs prior-centered clipping with $R=0$ ($R>0$ is analyzed in Section~\ref{sec:experiments}.6); Schur write-back clamps $P_+$ above $0.05\,\mathrm{(m/s)^2}$ and caps it by $P$. Clean and 1\% evaluations use a single shared seed (\texttt{20261225}) injecting $\pm30$~m/s impulses before the per-method loop; at 5\% contamination, two additional full-validation seeds (\texttt{20261226} and \texttt{20261227}) are evaluated for Full, Radial, and Huber IRLS (Section~\ref{sec:experiments}.5). Core configurations and implementations reside in \texttt{configs/vod.yaml}, \texttt{configs/sjtu.yaml}, \texttt{src/fusion/selective.py}, and \texttt{src/fusion/update.py}. Table~\ref{tab:modes} lists the eight modes.
+
+\begin{table}[t]
+  \centering\footnotesize
+  \caption{Eight evaluated methods and feedback protocols.}
+  \label{tab:modes}
+  \begin{tabularx}{\columnwidth}{@{}llX@{}}
+    \toprule
+    Method & Code & Update distinction\\\midrule
+    Host & \texttt{A\_open} & Original host, no Doppler update\\
+    Gaussian & \texttt{B\_cl} & Unclipped Gaussian KF\\
+    Clip-KF & \texttt{C1\_cl} & Prior clipping then KF\\
+    Huber IRLS & \texttt{C2\_cl} & Eight-step Huber reweighting\\
+    Frozen & \texttt{T1\_frozen} & Fused output, no host feedback\\
+    Vel.\ feedback & \texttt{T2\_semi} & Velocity mean only; pos./cov.\ fixed\\
+    Radial & \texttt{T3b\_rad} & Radial only; coupled Schur feedback\\
+    Full & \texttt{T3b\_full} & Two channels; coupled Schur feedback\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Clean Accuracy, Tracking Metrics, and CPU Runtime}
+
+Tracking metrics follow HOTA~\cite{hota} and CLEAR (MOTA, IDS), using the upstream benchmark's~\cite{radar} 2D \emph{center-distance} similarity $\max(0,1-\Delta_{\rm xy}/4)$ ($\Delta_{\rm xy}$ in m) rather than official 3D box-IoU leaderboard HOTA, and a 2~m threshold for MOTA/IDS. Table~\ref{tab:ordinary} reports clean results on each method's valid matches (independent archive recomputation reproduces all 24 velocity and common-sample uncertainty metrics within $10^{-9}$; archived TrackEval HOTA values are preserved verbatim without a fresh TrackEval run).
+
+\begin{table}[t]
+  \centering\footnotesize
+  \caption{Formal clean evaluation (RMSE in m/s, HOTA/MOTA in \%, runtime in ms/target).}
+  \label{tab:ordinary}
+  \begin{tabular}{@{}lrrrrr@{}}
+    \toprule
+    Method & RMSE & HOTA & MOTA & IDS & ms\\\midrule
+    Host & 0.901 & 54.097 & 39.338 & 11 & 0.01\\
+    Gaussian & 3.464 & 52.871 & 39.198 & 15 & 0.10\\
+    Clip-KF & 0.811 & 54.189 & 39.292 & 11 & 0.13\\
+    Huber IRLS & 0.723 & 54.239 & 39.315 & 10 & 0.15\\
+    Frozen & 0.772 & 54.097 & 39.338 & 11 & 1.64\\
+    Vel.\ feedback & 0.775 & 54.233 & 39.361 & 10 & 1.64\\
+    Radial & 0.774 & 54.239 & 39.315 & 10 & 0.83\\
+    Full & 0.773 & 54.239 & 39.315 & 10 & 1.68\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+On each method's own valid clean matches, Full lowers Host RMSE from 0.901 to 0.773~m/s (unpaired; matched common-cohort reductions appear in Section~\ref{sec:experiments}.5), lifts center-distance HOTA from 54.097\% to 54.239\%, and lowers IDS from 11 to 10. Two empirical facts stand out: eight-step Huber IRLS achieves the lowest point RMSE (0.723~m/s), and Full (0.773~m/s) nearly matches Radial (0.774~m/s). Archived per-call Doppler-stage timing distributions (2,175 timed non-birth calls on clean scans, excluding host tracking, I/O, clustering, and scoring) are: Full mean 1.680~ms (median 0.413~ms, P95 6.473~ms, max 59.073~ms); Radial mean 0.833~ms (median 0.405~ms, P95 2.656~ms, max 4.978~ms); Huber IRLS mean 0.147~ms (median 0.139~ms, P95 0.234~ms, max 0.932~ms). These are archived timing distributions, not a fresh controlled end-to-end latency benchmark.
+
+\subsection{Robustness Under Doppler Outlier Contamination}
+
+Table~\ref{tab:corruption} and Fig.~\ref{fig:results} compare performance across 0\%, 1\%, and 5\% Doppler impulse contamination. Unclipped Gaussian KF already degrades to 3.464~m/s on clean scans and diverges to 9.659~m/s (1\%) and 15.102~m/s (5\%). Prior clipping (Clip-KF) prevents blowup yet climbs to 1.708~m/s at 5\% without lateral regularization. Full, Radial, and Huber IRLS hold 5\% RMSE within 0.810--0.832~m/s, with Radial (0.821) and Huber IRLS (0.810) slightly edging out Full (0.832) due to mild extra sensitivity when opening the difference channel on sparse single-radar scans.
+
+\begin{table}[t]
+  \centering\footnotesize
+  \caption{Velocity RMSE (m/s) using each method's own valid matches.}
+  \label{tab:corruption}
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    Method & Clean & 1\% & 5\%\\\midrule
+    Host & 0.901 & 0.901 & 0.901\\
+    Gaussian & 3.464 & 9.659 & 15.102\\
+    Clip-KF & 0.811 & 1.305 & 1.708\\
+    Huber IRLS & 0.723 & 0.758 & 0.810\\
+    Frozen & 0.772 & 0.782 & 0.820\\
+    Vel.\ feedback & 0.775 & 0.783 & 0.838\\
+    Radial & 0.774 & 0.783 & 0.821\\
+    Full & 0.773 & 0.784 & 0.832\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_vod_results_en.pdf}
+  \caption{VoD full-split evaluation across injected Doppler outlier rates: (a) velocity RMSE on each method's own valid matches (unclipped Gaussian diverges off-scale to 3.46 / 9.66 / 15.10~m/s); (b) common-sample paired bivariate Gaussian NLL ($N=1,947$ / $1,934$ / $1,866$), where Full achieves the lowest NLL in every regime; and (c) empirical 95\% confidence-ellipse coverage relative to the nominal 95\% dotted line.}
+  \label{fig:results}
+\end{figure*}
+
+\subsection{Branch Counts, Directional Residuals, and Feedback Ablations}
+
+Across clean Full emissions (2,297 records = 122 births + 2,175 non-birth updates), branch shares are 475/2,175 = 21.84\% dual-channel (\texttt{socp\_2ch}), 1,577/2,175 = 72.51\% radial (1,399 \texttt{rad\_fb} + 178 \texttt{n1\_rad}), and 123/2,175 = 5.66\% zero-update (\texttt{no\_upd}). Comparing Frozen, Velocity feedback, Radial, and Full isolates three descriptive patterns:
+\begin{itemize}
+  \item \emph{Radial dominance in narrow single-radar views:} Because VoD mounts one forward-facing radar, medium- and long-range cars span narrow arcs, concentrating Doppler information along $Q$ so the mean channel drives nearly all aggregate RMSE reduction.
+  \item \emph{Tangential residual on the 449 active common frames:} Distinct from the 475 emitted active records above, 449 clean common target-frames satisfy Full dual-channel activation (\texttt{socp\_2ch}, $T>h$, $f>0$). Decomposing velocity errors along and orthogonal to the GT-center LOS in odometry XY (scoring only) yields: Full planar 0.482~m/s (radial 0.353, tangential 0.328, NLL 2.007); Radial planar 0.494~m/s (radial 0.350, tangential 0.348, NLL 2.096); Huber IRLS planar 0.456~m/s (radial 0.343, tangential 0.301, NLL 1.079). Full reduces observed tangential RMSE relative to Radial (0.328 vs.\ 0.348~m/s) with slightly higher radial RMSE (0.353 vs.\ 0.350~m/s), while Huber IRLS remains lower in every component. Because Full selects the subset and closed-loop feedback differs across modes, this comparison is descriptive rather than a causal ablation or true angular-spread certification (and detected-box sector $D_{\rm box}$ differs from true LOS spread).
+  \item \emph{Feedback tiers:} Frozen reaches 0.772~m/s RMSE while leaving tracking identical to Host; Velocity feedback (\texttt{T2\_semi}) yields 0.775~m/s RMSE and 54.233\% HOTA; Full couples cross-covariance position shifts with Schur covariance propagation.
+\end{itemize}
+
+\subsection{Common-Sample Paired Gaussian NLL and Uncertainty Envelopes}
+
+Intersecting valid GT target-frame matches across all eight modes yields $N=1,947$ (Clean), $N=1,934$ (1\%), and $N=1,866$ (5\%) strictly paired samples. For velocity residual $e_j\in\mathbb R^2$ and proxy covariance $P_j\succ0$, we compute bivariate Gaussian NLL (nats/sample) and nominal 95\% ellipse area ($\mathrm{(m/s)^2}$):
+\begin{equation}\label{eq:nll}
+\begin{aligned}
+\operatorname{NLL}_j&=\frac{1}{2}\left[2\log(2\pi)+\log\det P_j+e_j^TP_j^{-1}e_j\right],\\
+\operatorname{Area}_{95,j}&=\pi\chi^2_{2,0.95}\sqrt{\det P_j},
+\end{aligned}
+\end{equation}
+plus empirical coverage $e_j^TP_j^{-1}e_j\le\chi^2_{2,0.95}\approx5.9915$ (Table~\ref{tab:paired}).
+
+\begin{table*}[t]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{4.2pt}
+  \caption{Common-sample paired metrics across three contamination regimes (RMSE in m/s, NLL in nats/sample, Area in $(\mathrm{m/s})^2$, Cov.\ in \%). Bold marks lowest NLL per regime.}
+  \label{tab:paired}
+  \begin{tabular}{@{}l rrrr @{\hspace{9pt}} rrrr @{\hspace{9pt}} rrrr@{}}
+    \toprule
+    & \multicolumn{4}{c}{Clean ($N=1,947$)} & \multicolumn{4}{c}{1\% outliers ($N=1,934$)} & \multicolumn{4}{c}{5\% outliers ($N=1,866$)}\\
+    \cmidrule(lr){2-5}\cmidrule(lr){6-9}\cmidrule(l){10-13}
+    Method & RMSE & NLL & Area & Cov. & RMSE & NLL & Area & Cov. & RMSE & NLL & Area & Cov.\\\midrule
+    Host & 0.887 & 2.324817 & 50.564 & 99.18 & 0.884 & 2.322929 & 50.709 & 99.17 & 0.891 & 2.326989 & 51.548 & 99.14\\
+    Gaussian & 3.465 & 12.675615 & 7.636 & 74.73 & 9.662 & 33.736197 & 7.887 & 60.86 & 15.106 & 134.315255 & 9.387 & 39.28\\
+    Clip-KF & 0.812 & 3.086300 & 7.583 & 80.33 & 1.308 & 3.223170 & 7.718 & 79.68 & 1.724 & 3.399384 & 7.861 & 77.76\\
+    Huber IRLS & 0.723 & 2.507746 & 7.574 & 81.77 & 0.758 & 2.517015 & 7.638 & 81.70 & 0.812 & 2.598419 & 7.830 & 80.98\\
+    Frozen & 0.762 & 2.285233 & 50.564 & 99.38 & 0.773 & 2.289381 & 50.709 & 99.38 & 0.815 & 2.314986 & 51.548 & 99.36\\
+    Vel.\ feedback & 0.773 & 2.284399 & 49.492 & 99.38 & 0.783 & 2.289365 & 49.630 & 99.38 & 0.839 & 2.320485 & 50.430 & 99.25\\
+    Radial & 0.774 & 2.284109 & 49.492 & 99.38 & 0.783 & 2.288276 & 49.630 & 99.38 & 0.827 & 2.312804 & 50.430 & 99.25\\
+    Full & 0.773 & \textbf{2.263742} & 48.854 & 99.38 & 0.784 & \textbf{2.268902} & 48.992 & 99.38 & 0.834 & \textbf{2.299458} & 49.814 & 99.25\\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+Table~\ref{tab:paired} quantifies strictly paired gains across all eight tested methods on each condition's common cohort. Relative to the unmodified MCTrack host, Full reduces velocity RMSE from 0.887494 to 0.773113~m/s (12.89\%, $N=1,947$) on clean scans, from 0.884272 to 0.783646~m/s (11.38\%, $N=1,934$) at 1\% outliers, and from 0.890528 to 0.834391~m/s (6.30\%, $N=1,866$) at 5\%. Full also achieves the lowest pooled bivariate Gaussian NLL among all eight tested modes in every regime: 2.263742, 2.268902, and 2.299458~nats/sample, improving over Host by $-0.061$, $-0.054$, and $-0.028$~nats; over Radial by $-0.020$, $-0.019$, and $-0.013$~nats; over Huber IRLS by $-0.244$, $-0.248$, and $-0.299$~nats; over Clip-KF by $-0.823$, $-0.954$, and $-1.100$~nats; and over unclipped Gaussian by $-10.412$, $-31.467$, and $-132.016$~nats. Decomposing~\eqref{eq:nll} describes how covariance scale enters this proper score: on clean common samples, Huber IRLS averages $\frac{1}{2}\log\det P_j=-1.492$ and $\frac{1}{2}e_j^TP_j^{-1}e_j=+2.162$ (top 1\%, 20 samples, add $+0.537$~nats/sample; area $7.574\,\mathrm{(m/s)^2}$, coverage 81.77\%), whereas Full averages $+0.207$ and $+0.219$ (top 1\% add $+0.097$; area $48.854\,\mathrm{(m/s)^2}$, coverage 99.38\%). Neither proxy is calibrated to nominal 95\%, so lower NLL indicates a proper-score advantage under these covariance proxies rather than calibrated density estimation or directional MSE dominance. In the original-seed cohorts, Huber IRLS retains lower point RMSE (0.723 vs.\ 0.773~m/s clean; 0.758 vs.\ 0.784~m/s at 1\%; 0.812 vs.\ 0.834~m/s at 5\%), while Radial is nearly tied on clean (0.774~m/s) and slightly lower at 1\% (0.783~m/s) and 5\% (0.827~m/s).
+
+\emph{Sample attrition, sequence concentration, and exploratory uncertainty.} Clean common counts exclude 1--7 valid matches per mode (1--19 at 1\%; 1--87 at 5\%, led by unclipped Gaussian losing 86 valid matches). Pairwise-common intersections removing Gaussian ($N=1,951$--$1,953$) preserve all paired signs and magnitudes (e.g., clean Full$-$Radial: RMSE $-0.000651$~m/s, NLL $-0.020305$; 5\% Full$-$IRLS: RMSE $+0.021864$~m/s, NLL $-0.265157$). Crucially, clean common samples concentrate heavily across scenes: \texttt{00}: 1,259; \texttt{08}: 0; \texttt{12}: 683; \texttt{18}: 5 (only three contributing scenes). Table~\ref{tab:uncertainty} reports exhaustive 256-draw whole-sequence cluster-resampling differences (255 nonempty draws, excluding $\{08,08,08,08\}$) as \emph{exploratory empirical 2.5/97.5 percentiles}, not nominal population 95\% confidence intervals. Full$-$Radial RMSE intervals cross zero in all three regimes, and Full$-$IRLS NLL intervals cross zero widely (leave-one-scene-out: omitting scene \texttt{12} flips clean Full$-$IRLS NLL delta to $+0.248$~nats, whereas omitting \texttt{00} gives $-1.116$~nats). Thus pooled ranks do not establish stable population-level superiority over Radial (RMSE) or Huber IRLS (NLL).
+
+\begin{table*}[t]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{5pt}
+  \caption{Exploratory whole-sequence cluster-bootstrap paired differences (Full minus comparator; 255 nonempty draws of 256 total, 2.5/97.5 percentiles, not nominal population 95\% CIs).}
+  \label{tab:uncertainty}
+  \begin{tabular}{@{}llrr@{}}
+    \toprule
+    Condition & Comparison & $\Delta$RMSE [p2.5, p97.5] (m/s) & $\Delta$NLL [p2.5, p97.5] (nats)\\\midrule
+    Clean & Full $-$ Host & $-0.114$ [$-0.169$, $-0.112$] & $-0.061$ [$-0.086$, $-0.047$]\\
+    Clean & Full $-$ Radial & $-0.001$ [$-0.066$, $+0.002$] & $-0.020$ [$-0.050$, $-0.019$]\\
+    Clean & Full $-$ Huber IRLS & $+0.050$ [$+0.049$, $+0.485$] & $-0.244$ [$-1.154$, $+4.100$]\\
+    1\% & Full $-$ Host & $-0.101$ [$-0.169$, $-0.097$] & $-0.054$ [$-0.077$, $-0.042$]\\
+    1\% & Full $-$ Radial & $+0.001$ [$-0.066$, $+0.003$] & $-0.019$ [$-0.050$, $-0.019$]\\
+    1\% & Full $-$ Huber IRLS & $+0.026$ [$-0.015$, $+0.485$] & $-0.248$ [$-1.155$, $+4.100$]\\
+    5\% & Full $-$ Host & $-0.056$ [$-0.139$, $-0.055$] & $-0.028$ [$-0.057$, $-0.021$]\\
+    5\% & Full $-$ Radial & $+0.008$ [$-0.045$, $+0.010$] & $-0.013$ [$-0.049$, $-0.007$]\\
+    5\% & Full $-$ Huber IRLS & $+0.023$ [$-0.020$, $+0.500$] & $-0.299$ [$-1.284$, $+4.024$]\\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\emph{Three-seed 5\% contamination replicates (separate 3-method cohort, $N=1,952$).} To inspect sensitivity to randomization at 5\% contamination, two fresh full-validation runs (seeds \texttt{20261226} and \texttt{20261227}, 1,296 frames each) were executed for Full, Radial, and Huber IRLS using identical frozen parameters and public SMURF detections (no new TrackEval run). Changing the seed changes \emph{both} the fission angle-split and the 5\% $\pm30$~m/s impulse stream, so these are random-seed repetitions rather than a pure contamination-only experiment. Table~\ref{tab:replicates} reports the strictly separate three-method common intersection ($N=1,952$ per seed; not identical keys across seeds and distinct from the eight-method $N=1,866$ cohort in Table~\ref{tab:paired}), alongside the reaggregated original seed \texttt{20261225}. Clean and 1\% remain single-seed (\texttt{20261225}). Fig.~\ref{fig:diag}(b) visualizes the RMSE comparison.
+
+\begin{table*}[t]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{5.2pt}
+  \caption{Three-seed 5\% VoD contamination replicates on the separate three-method common intersection ($N=1,952$ per seed; distinct from the eight-method $N=1,866$ cohort in Table~\ref{tab:paired}). Bold marks lowest NLL per seed.}
+  \label{tab:replicates}
+  \begin{tabular}{@{}llrrrrr@{}}
+    \toprule
+    Seed & Source & Method & $N$ & RMSE (m/s) & NLL (nats) & Area / Cov.\ (\%)\\\midrule
+    20261225 & Archive reanalysis & Full & 1,952 & 0.832 & \textbf{2.297153} & 48.756 / 99.28\\
+    20261225 & Archive reanalysis & Radial & 1,952 & 0.821 & 2.308506 & 49.392 / 99.28\\
+    20261225 & Archive reanalysis & Huber IRLS & 1,952 & 0.810 & 2.562310 & 7.671 / 80.99\\\midrule
+    20261226 & New full-val run & Full & 1,952 & 0.838 & \textbf{2.299617} & 48.787 / 99.13\\
+    20261226 & New full-val run & Radial & 1,952 & 0.830 & 2.313481 & 49.418 / 99.13\\
+    20261226 & New full-val run & Huber IRLS & 1,952 & 1.088 & 4.913934 & 7.709 / 81.20\\\midrule
+    20261227 & New full-val run & Full & 1,952 & 0.835 & \textbf{2.296460} & 48.795 / 99.18\\
+    20261227 & New full-val run & Radial & 1,952 & 0.827 & 2.310496 & 49.392 / 99.18\\
+    20261227 & New full-val run & Huber IRLS & 1,952 & 1.301 & 5.932095 & 7.627 / 81.30\\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+Three empirical patterns emerge without cherry-picking: (1) Full obtains the lowest pooled NLL in all three seeds (2.296460--2.299617 vs.\ Radial 2.308506--2.313481 and Huber IRLS 2.562310--5.932095) and holds RMSE within 0.832--0.838~m/s; (2) Radial achieves lower RMSE than Full in \emph{all three} seeds (0.821--0.830 vs.\ 0.832--0.838~m/s), and the same holds on the Full-activated dual-channel subsets of the two new seeds (\texttt{20261226}, $n=452$: Full 0.557 vs.\ Radial 0.505 vs.\ Huber IRLS 0.457~m/s; \texttt{20261227}, $n=444$: Full 0.563 vs.\ Radial 0.516 vs.\ Huber IRLS 0.469~m/s); and (3) Huber IRLS spans 0.810--1.301~m/s RMSE across these three seeds (full-sample maximum errors of 30.209 and 29.502~m/s in the two new runs, all retained unfiltered). Because all three seeds evaluate the same four imbalanced validation sequences, these replicates characterize seed sensitivity rather than population-level variance.
+
+\subsection{Controlled Single-Step, Gate, and Numerical Diagnostics}
+
+Five controlled diagnostics isolate theoretical and numerical components independently of the online VoD tracker. Throughout Tables~\ref{tab:pos_budget}--\ref{tab:bounded_corrupt}, Fig.~\ref{fig:diag}(a), and the prose below, $f_{\rm num}:=f(g_{\rm num},w_{\rm num})$ denotes the objective evaluated at the runtime approximate solver candidate (checked to tolerance \texttt{tol=1e-9}), reserving $f^*$ strictly for the exact theoretical optimum of Program~\eqref{eq:program}. A returned zero candidate ($f_{\rm num}=0$) does not by itself prove $f^*=0$ unless established independently by Proposition~\ref{prop:positive}, while a positive feasible candidate demonstrates numerical nonvacuity without certifying exact global optimality.
+
+\emph{(1) Outlier-budget conservatism ($R>0$ vs.\ $R=0$).} Fixing $n=5$, $D=10^\circ$, and one accepted screening draw $A$, we draw 100,000 independent samples of $(B,e,\epsilon)$ satisfying the single-step model. Under 1\% outlier injection ($-51.8$~m/s impulses), unclipped updating degrades to 4.518~m/s RMSE, prior clipping with online $R=0$ achieves 0.995~m/s, and enforcing the worst-case bounded budget $R>0$ in~\eqref{eq:budget} triggers zero-gain fallback ($f_{\rm num}=0$, prior RMSE 1.415~m/s; empirical maximum error eigenvalue 1.0055 vs.\ population 1.0000) because the linear clipping slope exceeds Proposition~\ref{prop:positive}'s signal slope. This conservatism motivates combining prior clipping with online $R=0$ and radial fallback in tracking.
+
+\emph{(2) Valid positive-budget ($R>0$) clean-clipping regime (9 cells, 900,000 draws).} To examine nonvacuity when $R>0$, we fix $n=5$, $P=\operatorname{diag}(0.2,1.5)$, $m=(0,0)^T$, $r=0.1$, $s=0.7^\circ$, $\tau=1.5$, evenly spaced true LOS across $D\in\{3^\circ,15^\circ,60^\circ\}$, clipping half-width $k=z\sqrt{1.5+0.1}$ ($z\in\{2,4,6\}$), and fixed $A=\theta$ (all 9 cells satisfy $L\le\lambda$), drawing 100,000 independent $(B,e,\epsilon)$ samples per cell (seed sequence $[20261227,D\text{-idx},z\text{-idx}]$). The analytic Gaussian clean-tail bound $R_{\rm tail}^2=n\cdot 4(1.5+r)\phi_N(z)/z^3$ (derived in Appendix~\ref{app:clip}) strictly upper-bounds the exact analytic Gaussian clipping moment in all nine cells; rare $6\sigma$ tail events do not occur in 100,000 draws, so the analytic inequality---not their absence---justifies $R>0$. Table~\ref{tab:pos_budget} retains all nine cells verbatim, and Fig.~\ref{fig:diag}(a) plots lateral ($90^\circ$) MSE for the four positive-candidate cells. All three $3^\circ$ cells fail the gate and both $2\sigma$ wide-angle cells return zero candidates/fallbacks ($f_{\rm num}=0$; small negative finite-sample values of $\lambda_{\min}(\text{bound}-\text{emp.\ MSE})$, such as $-0.00659$ and $-0.01460$, reflect ordinary Monte Carlo variance). The four cells at $D\in\{15^\circ,60^\circ\}$ and $z\in\{4,6\}$ achieve positive tolerance-checked candidates ($f_{\rm num}=0.019196$--$0.074034$), positive slack ($+0.01976$ to $+0.04111$), and simultaneous MSE reductions along both $0^\circ$ and $90^\circ$ axes (e.g., $-0.77754\pm0.00361\,\mathrm{(m/s)^2}$ at $60^\circ,6\sigma$). This clean-clipping study contains no external contamination and does not test gate-conditional $1-\delta$ coverage or closed-loop tracking.
+
+\begin{table*}[t]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{4.0pt}
+  \caption{Controlled valid positive-budget ($R>0$) clean-clipping single-step diagnostic (fixed $A=\theta$, no external contamination, 100,000 draws per cell, 900,000 total; all nine cells retained including five returned zero candidates $f_{\rm num}=0$).}
+  \label{tab:pos_budget}
+  \begin{tabular}{@{}rrrrrrrr@{}}
+    \toprule
+    $D$ ($^\circ$) & $z$ ($\sigma$) & $R$ & Gate / $L$ & $f_{\rm num}$ & $\lambda_{\min}(\text{Bnd}-\text{Emp})$ & $\Delta\text{MSE}_{0^\circ}\pm\text{SE}$ & $\Delta\text{MSE}_{90^\circ}\pm\text{SE}$\\\midrule
+    3 & 2 & 0.464719 & Fail / 0.0000 & 0 & $-0.00659$ & $0$ & $0$\\
+    3 & 4 & 0.008180 & Fail / 0.0000 & 0 & $+0.00037$ & $0$ & $0$\\
+    3 & 6 & 3.000e-05 & Fail / 0.0000 & 0 & $-0.01460$ & $0$ & $0$\\
+    15 & 2 & 0.464719 & Pass / 0.0299 & 0 & $-0.00577$ & $0$ & $0$\\
+    15 & 4 & 0.008180 & Pass / 0.0299 & 0.019196 & $+0.02964$ & $-0.02981 \pm 0.00014$ & $-0.11257 \pm 0.00069$\\
+    15 & 6 & 3.000e-05 & Pass / 0.0299 & 0.074034 & $+0.04111$ & $-0.04320 \pm 0.00020$ & $-0.50791 \pm 0.00378$\\
+    60 & 2 & 0.464719 & Pass / 0.4364 & 0 & $-0.00472$ & $0$ & $0$\\
+    60 & 4 & 0.008180 & Pass / 0.4364 & 0.030527 & $+0.01976$ & $-0.01973 \pm 0.00009$ & $-0.20530 \pm 0.00094$\\
+    60 & 6 & 3.000e-05 & Pass / 0.4364 & 0.065264 & $+0.02706$ & $-0.03124 \pm 0.00014$ & $-0.77754 \pm 0.00361$\\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\emph{(3) Bounded external-corruption single-step regime (12 cells, 1,200,000 draws).} Extending the fixed-$A=\theta$ conditional model ($n=5$, $P=\operatorname{diag}(0.2,1.5)$, $m=(0,0)^T$, $r=0.1$, $s=0.7^\circ$, $\tau=1.5$), we inject independent Bernoulli($\pi$) symmetric bounded $\pm1$~m/s perturbations across $D\in\{15^\circ,60^\circ\}$, $z\in\{4,6\}$, and $\pi\in\{10^{-6},10^{-4},10^{-2}\}$ (100,000 draws per cell, 1,200,000 total; seed \texttt{20261227}). Using 1-Lipschitzness of scalar clipping and the conditional $L^2$ triangle inequality (Appendix~\ref{app:clip}), $R=R_{\rm tail}+\sqrt{n\pi}$ provides a valid positive factorized budget because $m=0$ fixes $b_i=0$ and perturbations are independent of $B$ given $A$. Table~\ref{tab:bounded_corrupt} retains all twelve cells verbatim, including realized corruption counts. All four $\pi=10^{-6}$ cells return positive tolerance-checked candidates ($f_{\rm num}=0.009675$--$0.062070$), positive slack ($+0.00934$ to $+0.04161$), and simultaneous MSE reductions along both axes (e.g., $-0.72928\pm0.00336\,\mathrm{(m/s)^2}$ at $60^\circ,6\sigma$), whereas all eight cells at $\pi\in\{10^{-4},10^{-2}\}$ return zero candidates/fallbacks ($f_{\rm num}=0$, with small Monte Carlo fluctuations such as $-0.01460$). Rare-corruption counts fluctuate naturally (including zero realized events at $60^\circ,4\sigma,\pi=10^{-6}$). This fixed-$A$ synthetic study illustrates bounded-corruption behavior in the model and does not represent real radar multipath, gate-conditional coverage, closed-loop guarantees, or positive-budget activation on VoD.
+
+\begin{table*}[t]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{3.6pt}
+  \caption{Controlled bounded external-corruption single-step diagnostic ($\pm1$~m/s Bernoulli($\pi$), $R=R_{\rm tail}+\sqrt{n\pi}$, fixed $A=\theta$, 100,000 draws per cell, 1,200,000 total; all 12 cells retained including eight zero candidates $f_{\rm num}=0$).}
+  \label{tab:bounded_corrupt}
+  \begin{tabular}{@{}rrrrrrrrr@{}}
+    \toprule
+    $D$ ($^\circ$) & $z$ ($\sigma$) & $\pi$ & Corr. & $R$ & $f_{\rm num}$ & $\lambda_{\min}(\text{Bnd}-\text{Emp})$ & $\Delta\text{MSE}_{0^\circ}\pm\text{SE}$ & $\Delta\text{MSE}_{90^\circ}\pm\text{SE}$\\\midrule
+    15 & 4 & $10^{-6}$ & 2 & 0.010416 & 0.009675 & $+0.02110$ & $-0.02158 \pm 0.00010$ & $-0.06437 \pm 0.00039$\\
+    15 & 4 & $10^{-4}$ & 61 & 0.030541 & 0 & $+0.00037$ & $0$ & $0$\\
+    15 & 4 & $10^{-2}$ & 5021 & 0.231787 & 0 & $-0.01460$ & $0$ & $0$\\
+    15 & 6 & $10^{-6}$ & 2 & 0.002266 & 0.062070 & $+0.04161$ & $-0.04368 \pm 0.00020$ & $-0.43400 \pm 0.00298$\\
+    15 & 6 & $10^{-4}$ & 44 & 0.022391 & 0 & $+0.00027$ & $0$ & $0$\\
+    15 & 6 & $10^{-2}$ & 4996 & 0.223637 & 0 & $-0.00039$ & $0$ & $0$\\
+    60 & 4 & $10^{-6}$ & 0 & 0.010416 & 0.012770 & $+0.00934$ & $-0.00948 \pm 0.00004$ & $-0.07500 \pm 0.00034$\\
+    60 & 4 & $10^{-4}$ & 64 & 0.030541 & 0 & $-0.00298$ & $0$ & $0$\\
+    60 & 4 & $10^{-2}$ & 4994 & 0.231787 & 0 & $-0.00490$ & $0$ & $0$\\
+    60 & 6 & $10^{-6}$ & 1 & 0.002266 & 0.061164 & $+0.02695$ & $-0.03103 \pm 0.00014$ & $-0.72928 \pm 0.00336$\\
+    60 & 6 & $10^{-4}$ & 51 & 0.022391 & 0 & $-0.00101$ & $0$ & $0$\\
+    60 & 6 & $10^{-2}$ & 4940 & 0.223637 & 0 & $-0.00262$ & $0$ & $0$\\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_diagnostics_en.pdf}
+  \caption{Controlled positive-budget and multi-seed replicate diagnostics: (a) lateral ($90^\circ$) MSE in the four positive-candidate cells ($f_{\rm num}>0$) of the 9-case valid $R>0$ clean-clipping study (remaining five cells return zero candidates $f_{\rm num}=0$; see Table~\ref{tab:pos_budget}); (b) velocity RMSE across three random seeds at 5\% VoD contamination on the separate three-method common cohort ($N=1,952$), contrasting Radial's consistent edge over Full against Huber IRLS's seed sensitivity.}
+  \label{fig:diag}
+\end{figure*}
+
+\emph{(4) Conditional geometry-gate numerical diagnostic (1,600 draws).} Using frozen \texttt{src/fusion/selective.py} unchanged (seed \texttt{20261227}, $n=5$, $D=10^\circ$, $s=0.7^\circ$, $\tau=1.5$, $\ell=0.005$, $\alpha=0.05$, $\delta=0.10$), we generate 400 conditional draws $T\mid T>h$ via inverse survival at each of four equally spaced azimuth spans ($0^\circ,2^\circ,5^\circ,10^\circ$; 1,600 draws retained without reseeding). Table~\ref{tab:gate_diag} compares empirical coverage of $L\le\lambda$ against the analytical conditional event probability computed from the monotone survival root $T_{\rm crit}$ on the exact same draws. All weak geometries ($\lambda\le\ell$) obey $\Pr_\theta(\mathcal A)\le0.05$, and all 1,600 sample classifications agree exactly with the critical-$T$ event (0 disagreements). At $10^\circ$, the observed coverage \textbf{344/400 (86.00\%)} lies below 90\% while the analytical event probability is \textbf{90.3934\%} (binomial lower-tail probability $0.002925$); this uncommon finite-sample fluctuation is retained verbatim without resampling. Two-sided root residuals ($[-1.39\times10^{-11},\,1.40\times10^{-11}]$) do not certify one-sided floating-point bounds or underflow behavior.
+
+\emph{(5) Independent numerical cross-check (54 cases, 216 starts).} Because no interior-point conic solver is installed in this environment (unavailable-package details are recorded in reproducibility metadata), we ran an independent numerical cross-check using SciPy SLSQP (\texttt{ftol=1e-12}, \texttt{maxiter=500}) directly over $(g_m,g_d,w_m,w_d)$ without invoking the runtime 1D analytic elimination. The predeclared grid spans $n\in\{2,5,20\}$, $D\in\{3^\circ,15^\circ,60^\circ\}$, $x\in\{0.01,0.5\}\min(S_*,n/2)$, and $R\in\{0,0.001,0.05\}$ ($P=\operatorname{diag}(0.2,1.5)$, $m=(8,3)^T$, $r=0.1$, $s=0.7^\circ$, $\tau=1.5$), with four starting points per case (216 total attempts; wall time 21.72~s). Runtime returns positive $f_{\rm num}$ in 31/54 cases (13 with $R>0$); minimum runtime constraint residual is $-1.7602\times10^{-16}$, and maximum objective recomputation discrepancy is $1.3878\times10^{-17}$. Across SLSQP attempts, 24/216 terminated with non-success status and 17/216 failed the $-10^{-9}$ constraint check (overlapping categories, all retained). The largest numerical objective improvement found over the runtime candidate is $2.72\times10^{-11}$ ($2.71815\times10^{-11}$, at a theoretical zero-return case with tolerance-level boundary violations). Because this is a local nonlinear-search cross-check, it does not constitute an interior-point conic solve and does not prove that the global optimality gap is at most $2.72\times10^{-11}$.
+
+\begin{table*}[t]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{4.8pt}
+  \caption{Controlled conditional geometry-gate diagnostic (seed \texttt{20261227}, 400 draws $T\mid T>h$ per span, all 1,600 retained; finite-sample diagnostic, not proof or real-data test).}
+  \label{tab:gate_diag}
+  \begin{tabular}{@{}rrrrrrr@{}}
+    \toprule
+    Span ($^\circ$) & True $\lambda$ & Gate prob.\ $\Pr_\theta(\mathcal A)$ & Obs.\ $L\le\lambda$ & Exact cond.\ prob. & Class.\ disag. & Max $|$res.$|$\\\midrule
+    0 & 0.000000 & $1.64\times10^{-5}$ & 362/400 (90.50\%) & 90.0000\% & 0 & $1.49\times10^{-12}$\\
+    2 & 0.000761 & $2.92\times10^{-4}$ & 359/400 (89.75\%) & 90.0326\% & 0 & $1.75\times10^{-12}$\\
+    5 & 0.004757 & 0.04143 & 365/400 (91.25\%) & 90.1183\% & 0 & $1.79\times10^{-12}$\\
+    10 & 0.018998 & 0.90178 & 344/400 (86.00\%) & 90.3934\% & 0 & $1.40\times10^{-11}$\\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\subsection{SJTU Multi-Sensor Heterogeneous Fusion Experiment}
+
+Matching the upper tier of Fig.~\ref{fig:pipeline}, we process an SJTU vehicle recording combining eight surround 4D radars, three 3D LiDARs, two front fisheye UYVY cameras, and intermittent GNSS. LiDAR clouds are transformed to the vehicle frame, voxel-downsampled (0.25~m), cropped, and clustered via 2D DBSCAN; a 4D CV Kalman tracker solves Hungarian assignment using centroid geometry plus Hellinger distances of HSV histograms from 3D-to-2D fisheye projection, updates positions via KF, and fuses surround 4D radar returns inside expanded cluster boxes via our Full velocity module.
+
+Across 339 frames at 5~Hz (67.8~s), Table~\ref{tab:sjtu} compares LiDAR-only (L), LiDAR+Radar (LR), and LiDAR+Radar+Camera (LRC). In LRC, fisheye appearance changes 52 cross-frame assignments while surround radars execute 6,580 velocity updates; running all three modes sequentially (including raw I/O, clustering, and blurred video encoding) takes 209.38~s offline. Timestamp pairing yields a maximum absolute offset of 37.6222~ms across the three LiDARs (60~ms gate) and two cameras (40~ms gate) relative to primary radar, 25~ms inter-radar tolerance, and 0.5~s causal GNSS hold across 247 valid frames. Because this recording lacks 3D ground-truth annotations (LiDAR folders \texttt{0/1/2} provisionally mapped to right/left/front mounts via dual-fisheye projection checks), Table~\ref{tab:sjtu} serves as a qualitative system verification.
+
+\begin{table}[t]
+  \centering\footnotesize
+  \caption{Cross-modal interaction on the 339-frame SJTU sequence.}
+  \label{tab:sjtu}
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    Mode & Radar updates & Changed assignments & Births\\\midrule
+    L & 0 & 0 & 1640\\
+    LR & 6582 & 0 & 1634\\
+    LRC & 6580 & 52 & 1637\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
+
+This paper established a selective two-channel Doppler velocity-fusion framework that replaces heuristic angular gating and unregularized inversion with an exact conic gain design and conditional directional-risk certificates (Theorems~\ref{thm:transfer}--\ref{thm:global}). On the eight-method common VoD validation cohorts, the update reduces velocity RMSE relative to the unmodified MCTrack host by 12.89\% (clean, $N=1,947$), 11.38\% (1\%, $N=1,934$), and 6.30\% (5\%, $N=1,866$), while attaining the lowest pooled bivariate Gaussian NLL among all eight tested modes in every regime (2.263742, 2.268902, and 2.299458~nats/sample). Across three 5\% replicate seeds ($N=1,952$), Full keeps RMSE within 0.832--0.838~m/s with the lowest NLL per seed (whereas Huber IRLS spans 0.810--1.301~m/s), and controlled positive-budget diagnostics confirm nonvacuous dual-axis MSE reductions under both clean clipping (4/9 cells) and bounded external corruption (4/12 cells). A 339-frame four-modality SJTU experiment further demonstrates cross-modal association and multi-radar velocity updating inside a heterogeneous tracking pipeline.
+
+Reflecting an inherent RMSE--NLL trade-off in narrow single-radar views, Radial slightly improves aggregate RMSE over Full across the three 5\% seeds and Huber IRLS achieves lower point RMSE on the original-seed cohorts. Closing the remaining gap between theory and real-world operation requires three concrete advances: an independent interior-point conic global-gap benchmark, certified one-sided floating-point bounds for truncated chi-squared inversion, and physically tightened positive clipping budgets under real multipath contamination (alongside annotated surround multi-radar benchmarks and closed-loop covariance calibration).
+
+\FloatBarrier
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\begin{appendices}
+\setlength{\abovedisplayskip}{4.5pt plus 1.5pt minus 1.5pt}
+\setlength{\belowdisplayskip}{4.5pt plus 1.5pt minus 1.5pt}
+
+\section{Master Symbol Directory by Module}
+\label{app:notation}
+
+Table~\ref{tab:notation} indexes all primary symbols in exact order of main-text introduction. Auxiliary variable collisions have been eliminated: $d\in\mathbb R^n$ denotes observed Doppler, $\tilde g\in\mathbb R_+^2$ denotes a gain ray direction, $e_d^H=d^H-d^0$ denotes clipped Doppler discrepancy, and $e_{y,i}=y_i-u_i$ denotes single-return debiased LOS error.
+
+\begin{table*}[t]
+  \centering\footnotesize
+  \caption{Master symbol directory (angles in radians, velocities in m/s).}
+  \label{tab:notation}
+  \begin{tabularx}{\textwidth}{@{}lllX@{}}
+    \toprule
+    Symbol & Type / Dim. & First Def. & Physical and statistical meaning\\\midrule
+    $I_2,I_n,\mathbf1,J_m,H$ & Matrix / Vec. & Sec.~\ref{sec:prelim}.2 & Identity matrices, all-ones vector, mean projector $\mathbf1\mathbf1^T/n$, centering projector $I_n-J_m$\\
+    $v,m,e,P$ & $\mathbb R^2,\mathbb R^{2\times2}$ & Eq.~\eqref{eq:model} & True planar velocity, prior mean, prior error $v-m$, prior error second-moment matrix\\
+    $p_0,p,T_P$ & Pos.\ scalar & Sec.~\ref{sec:problem}.1 & Extreme eigenvalues of $P$ and squared trace $\operatorname{tr}(P^2)$\\
+    $n,\theta,u_i,U$ & $\mathbb N,\mathbb R^n,\mathbb R^2,\mathbb R^{n\times2}$ & Sec.~\ref{sec:problem}.1 & Return count ($n\ge2$), true azimuths, unit LOS vectors, true LOS matrix\\
+    $d^0,d,\epsilon,r,\phi,\eta,s$ & $\mathbb R^n$, pos.\ scalar & Eq.~\eqref{eq:model} & Clean/observed Doppler, Doppler noise and variance, measured azimuths, Gaussian angle noise and std\\
+    $Q,G_d,D,S,c_D,\lambda$ & $\mathbb R^{2\times2}$, scalar & Eq.~\eqref{eq:geometry} & Mean-radial matrix $\bar u\bar u^T$, difference matrix $U^THU$, arc bound, angle deviance, curvature factor, $\lambda_{\min}(U^TU)$\\
+    $C,S_*,s_*,\rho,c_0$ & Pos.\ scalar & Eq.~\eqref{eq:geom_consts} & Deterministic geometric and trace constants fixed by $(D,n,p_0)$\\
+    $\tau,\xi,A,B,t_A,t$ & Pos.\ scalar, $\mathbb R^n$ & Eq.~\eqref{eq:fission} & Split ratio, auxiliary Gaussian draw, screening/update angle branches, branch variances\\
+    $\ell,\alpha,\delta,\nu,T,h,\mathcal A$ & Scalar, event & Eq.~\eqref{eq:gate} & Geometry threshold, error tolerances, DoF $n-1$, spread statistic, gate threshold, acceptance event\\
+    $L,x$ & Nonneg.\ scalar & Eqs.~\eqref{eq:lower}--\eqref{eq:design_x} & Truncated noncentral chi-squared selective lower bound and design strength $\min(L,S_*,n/2)$\\
+    $y_i,Y,C_i,\widehat Q,\widehat G_d$ & $\mathbb R^2,\mathbb R^{n\times2},\mathbb R^{2\times2}$ & Eq.~\eqref{eq:moments} & Debiased update-branch LOS vectors/matrices and unbiased two-channel geometry estimators\\
+    $g=(g_m,g_d)^T,z_m,z_d,z_g$ & $\mathbb R_+^2,\mathbb R^2$ & Eqs.~\eqref{eq:channels_ind}--\eqref{eq:channels} & Two-channel gain vector, mean radial, centered-difference, and combined innovations\\
+    $b_i,k_i,d^H,e_d^H,\widehat v_0,\widehat v_H$ & Scalar, $\mathbb R^n,\mathbb R^2$ & Eq.~\eqref{eq:clip} & Clipping center/half-width, clipped Doppler, shift $d^H-d^0$, clean/clipped velocity estimates\\
+    $q_i,\pi_i,R,\Delta$ & Nonneg.\ scalar, $\mathbb R^2$ & Eq.~\eqref{eq:budget} & Clean tail bound, corruption probability cap, total clipping budget, innovation shift $z_g(d^H)-z_g(d^0)$\\
+    $G_g,\Omega_g,\mathcal R_0,\mathcal R_H$ & $\mathbb R^{2\times2}$ & Eqs.~\eqref{eq:riskgoal}, \eqref{eq:cleanidentity} & Combined true geometry, clean innovation second moment, clean/clipped conditional risk matrices\\
+    $\zeta,\psi,\varphi,\beta(g),D_g,\mathcal B(g)$ & Scalar / Func. & Eqs.~\eqref{eq:beta}--\eqref{eq:dg}, \eqref{eq:transfer} & Trigonometric moment constants, clean angle-noise envelope, clipping shift envelope, total penalty\\
+    $K,w=(w_m,w_d)^T,W,\mathcal H(w)$ & $\mathbb R^{2\times2},\mathbb R_+^2,\mathbb R_+$ & Eqs.~\eqref{eq:coupling}--\eqref{eq:harmonic} & $2\times2$ coupling kernel, net weights, clean net-improvement matrix, weighted harmonic floor\\
+    $f,\tilde g,a,f_{\rm eff},P_{\rm base}$ & Scalar, $\mathbb R_+^2,\mathbb R^{2\times2}$ & Eqs.~\eqref{eq:program}--\eqref{eq:effective} & Certified directional gain, slope-test ray direction, closed-form radial gain, radial-fallback baseline\\
+    \bottomrule
+  \end{tabularx}
+\end{table*}
+\FloatBarrier
+
+\section{Geometric Sandwiching, Fission Independence, and Proposition~\ref{prop:selection}}
+\label{app:selection}
+
+\textbf{1. Proof of~\eqref{eq:geometry}.} Applying Cauchy--Binet to $U\in\mathbb R^{n\times2}$ gives $\det(U^TU)=\sum_{1\le i<j\le n}\sin^2(\theta_i-\theta_j)$. Under Assumption~\ref{as:fixed}, $|\theta_i-\theta_j|\le D<\pi$; since $\vartheta\mapsto\sin\vartheta/\vartheta$ is positive and strictly decreasing on $(0,\pi)$, $\sin^2(\theta_i-\theta_j)\ge(\sin D/D)^2(\theta_i-\theta_j)^2=c_D(\theta_i-\theta_j)^2$. Using $\sum_{i<j}(\theta_i-\theta_j)^2=n\sum_{i=1}^n(\theta_i-\bar\theta)^2=n\|H\theta\|^2=nS$ gives $\det(U^TU)\ge c_DnS$. Since $\lambda_{\max}(U^TU)\le\operatorname{tr}(U^TU)=n$ (trivially $c_DS=0\le\lambda$ if $S=0$; $\lambda_{\max}(U^TU)>0$ if $S>0$), $\lambda=\det(U^TU)/\lambda_{\max}(U^TU)\ge c_DS$. Evaluating the Rayleigh quotient at $q=(-\sin\bar\theta,\cos\bar\theta)^T$ with $\sin^2\vartheta\le\vartheta^2$ gives $\lambda\le q^TU^TUq=\sum_{i=1}^n\sin^2(\theta_i-\bar\theta)\le S$, proving~\eqref{eq:geometry}.\hfill$\square$
+
+\textbf{2. Proof of fission independence.} Under Assumption~\ref{as:noise}, $(\eta,\xi)\sim N(0,s^2I_{2n})$ is jointly Gaussian, so $(A-\theta,B-\theta)=(\eta+\tau\xi,\eta-\tau^{-1}\xi)$ is jointly Gaussian with cross-covariance $\mathbb E[(\eta+\tau\xi)(\eta-\tau^{-1}\xi)^T]=s^2I_n-\tau\tau^{-1}s^2I_n=0$, implying $A\perp B$. Since $(A,B)$ depends only on $(\theta,\eta,\xi)\perp(e,\epsilon)$, $P_{A,B,e,\epsilon}=P_AP_BP_{e,\epsilon}$, i.e., $A\perp(B,e,\epsilon)$. Conditioning on $A$ preserves $B\sim N(\theta,tI_n)$ with independent coordinates, keeps $(e,\epsilon)$ moments $(P,rI_n)$, and fixes all $\sigma(A)$-measurable gates, intervals, budgets, and gains.\hfill$\square$
+
+\textbf{3. Proof of Proposition~\ref{prop:selection}.} Orthogonal diagonalization $OHO^T=\operatorname{diag}(I_\nu,0)$ ($\nu=n-1$) with $\tilde Z=t_A^{-1/2}O(A-\theta)\sim N(0,I_n)$ implies $T=\|HA\|^2/t_A\sim\chi^2_\nu(k_0)$ with $k_0=S/t_A$. (1) When $\lambda\le\ell$,~\eqref{eq:geometry} gives $k_0\le\ell/(c_Dt_A)$; stochastic monotonicity of $\chi^2_\nu(k)$ in $k$ ($k_1\le k_2\implies F_{\nu,k_1}(u)\ge F_{\nu,k_2}(u)$~\cite{lehmann2005}) and~\eqref{eq:gate} yield $\Pr_\theta(\mathcal A)=1-F_{\nu,k_0}(h)\le1-F_{\nu,\ell/(c_Dt_A)}(h)=\alpha$. (2) For any fixed $\theta\in\mathbb R^n$, $\chi^2_\nu(k_0)$ has strictly positive continuous density on $(0,\infty)$, so $\Pr_\theta(\mathcal A)>0$ and the conditional CDF of $T$ given $\mathcal A=\{T>h\}$ is $G_{k_0}(u)=\frac{F_{\nu,k_0}(u)-F_{\nu,k_0}(h)}{1-F_{\nu,k_0}(h)}$ ($u>h$). By the probability integral transform, $V=G_{k_0}(T)\sim\mathrm{Uniform}(0,1)$ given $\mathcal A$, so $\Pr_\theta(V\le1-\delta\mid\mathcal A)=1-\delta$. On $\{V\le1-\delta\}\cap\mathcal A$, $k_0\ge0$ is feasible in~\eqref{eq:lower}, so $L\le c_Dt_Ak_0=c_DS\le\lambda$ and $x=\min(L,S_*,n/2)\le\lambda$, proving $\Pr_\theta(x\le\lambda\mid\mathcal A)\ge\Pr_\theta(L\le\lambda\mid\mathcal A)\ge1-\delta$.\hfill$\square$
+
+\emph{Exact root equivalence (Poisson-mixture MLR) and floating-point limits.} Proposition~\ref{prop:selection}'s exact infimum coverage holds without requiring monotonicity. To justify root-finding equivalence in exact real arithmetic, expand the noncentral chi-squared density ratio relative to central $\chi^2_\nu(0)$ for $x>0$ via its Poisson mixture:
+\[
+\frac{f_{\nu,k}(x)}{f_{\nu,0}(x)}=e^{-k/2}\sum_{j=0}^\infty\frac{(k/4)^j}{j!\,(\nu/2)_j}x^j,
+\]
+where $(\nu/2)_j=\Gamma(\nu/2+j)/\Gamma(\nu/2)$. Setting $c_j^{(m)}:=e^{-k_m/2}(k_m/4)^j/[j!\,(\nu/2)_j]>0$ for $k_2>k_1>0$, the coefficient ratio $c_j^{(2)}/c_j^{(1)}=e^{-(k_2-k_1)/2}(k_2/k_1)^j$ strictly increases in $j$. Hence differentiating $r(x)=f_{\nu,k_2}(x)/f_{\nu,k_1}(x)$ and pairing $(i,j)$ with $(j,i)$ yields
+\[
+r'(x)=\frac{\sum_{i>j}(i-j)\bigl(c_i^{(2)}c_j^{(1)}-c_j^{(2)}c_i^{(1)}\bigr)x^{i+j-1}}{\bigl(\sum_{j=0}^\infty c_j^{(1)}x^j\bigr)^2}>0
+\]
+for all $x>0$ (and at $k_1=0$, $r(x)=e^{-k_2/2}\sum_{j=0}^\infty\frac{(k_2/4)^j}{j!(\nu/2)_j}x^j$ is a positive nonconstant power series, strictly increasing on $x>0$). Thus $\{f_{\nu,k}\}$ has strict monotone likelihood ratio (MLR)~\cite{lehmann2005}. Truncating to $x>h$ multiplies $r(x)$ by the positive constant $S(h;k_1)/S(h;k_2)$ (where $S(u;k)=1-F_{\nu,k}(u)$), preserving strict MLR on $(h,\infty)$. For any fixed $T>h$,
+\begin{align*}
+&S(T;k_2)S(h;k_1)-S(T;k_1)S(h;k_2)\\
+&\quad=\int_T^\infty\!\!\int_h^T[r(x)-r(y)]f_{\nu,k_1}(x)f_{\nu,k_1}(y)\,dy\,dx>0,
+\end{align*}
+proving that the truncated survival ratio $S_h(T;k):=S(T;k)/S(h;k)$ is strictly increasing in $k\ge0$. Moreover, $S_h(T;k)\to1$ as $k\to\infty$ (since $\chi^2_\nu(k)$ shifts to $+\infty$ in probability). Hence, in exact real arithmetic,~\eqref{eq:lower} returns $L=0$ iff $S_h(T;0)\ge\delta$, and otherwise $L=c_Dt_Ak^*$ for the unique positive root $k^*>0$ of $\log S_h(T;k)-\log\delta=0$.
+
+In \texttt{src/fusion/selective.py} (lines 102--149), $k=0$ is checked first and positive roots are found via \texttt{brentq} on log-survival differences with tolerances \texttt{xtol=1e-11}, \texttt{rtol=1e-11}, and \texttt{maxiter=200}. Finite floating-point tolerance is \emph{two-sided} rather than a certified one-sided lower bound; in addition, the far-right-tail fallback returns $+1.0$ when \texttt{c\_h >= 1.0}, which may default to $L=0$ under severe underflow. Certifying a one-sided floating-point lower bound and characterizing far-right-tail underflow remain open numerical tasks.
+
+\textbf{4. Collinear selection-bias counterexample without splitting.} Set $\theta=0\in\mathbb R^n$ ($\lambda=0$), so $\phi=sZ$ with $Z\sim N(0,I_n)$. Screening on $T_0=\|H\phi\|^2/s^2=\|HZ\|^2\sim\chi^2_{n-1}$ for $\{T_0>h_0\}$ ($h_0>0$) and reusing $\phi$ ($t=s^2$) inside $C_i$ of~\eqref{eq:moments} along $q=(0,1)^T$ gives $q^TC_iq=e^{2s^2}[\sin^2(sZ_i)-(1-e^{-2s^2})/2]$. Because $0\le\sin^2(sZ_i)/s^2\le Z_i^2$ and $\mathbb E[\|Z\|^2\mid T_0>h_0]<\infty$, dominated convergence and $\|Z\|^2=T_0+n\bar Z^2$ ($n\bar Z^2\sim\chi^2_1\perp T_0$, mean $1$) give
+\begin{align*}
+\lim_{s\downarrow0}\frac{1}{s^2}\mathbb E\!\left[q^T\!\sum_{i=1}^n C_iq\;\middle|\;T_0>h_0\right]
+&=\mathbb E[\|Z\|^2-n\mid T_0>h_0]\\
+&=\mathbb E[T_0\mid T_0>h_0]+1-n\\
+&>0,
+\end{align*}
+since $\mathbb E[T_0\mid T_0>h_0]>n-1$ (for $n=5$, 95\% quantile $h_0=9.488$, this coefficient equals $+7.84$).
+
+\section{Four-Term Decomposition and Fourth-Order Moments for Lemma~\ref{lem:clean}}
+\label{app:moments}
+
+All expectations below condition on $A$ under Assumptions~\ref{as:fixed}--\ref{as:noise}, since $A\perp(B,e,\epsilon)$ and $g\ge0$ is $\sigma(A)$-measurable.
+
+\subsection{Moment Unbiasedness and Four-Term Decomposition}
+
+Write $\tilde\eta_i=B_i-\theta_i\sim N(0,t)$. Real and imaginary parts of $\mathbb E[e^{\mathrm ik\tilde\eta_i}\mid A]=e^{-k^2t/2}$ give $\mathbb E[\cos(k\tilde\eta_i)\mid A]=e^{-k^2t/2}$ and $\mathbb E[\sin(k\tilde\eta_i)\mid A]=0$ ($k\ge1$), proving $\mathbb E[y_i\mid A]=u_i$ and $\mathbb E[C_i\mid A]=u_iu_i^T$. Expanding $\bar y\bar y^T=n^{-2}\sum_iy_iy_i^T+n^{-2}\sum_{i\ne k}y_iy_k^T$ in~\eqref{eq:moments} with off-diagonal independence proves~\eqref{eq:truegeometry}.
+
+Set $e_{y,i}=y_i-u_i$, $\tilde u_i=u_i-\bar u$ ($\sum_i\tilde u_i=0$), $u_{g,i}=(g_m/n)\bar u+g_d\tilde u_i$, and $M_g=(g_m/n)J_m+g_dH$. Substituting $d^0=U(m+e)+\epsilon$ into $z_g(d^0)=Y^TM_gd^0-(g_m\widehat Q+g_d\widehat G_d)m$ with $U^TM_g=[u_{g,1},\dots,u_{g,n}]$ and $U^TM_gU=G_g$ yields
+\begin{equation}\label{eq:fourterms}
+\begin{aligned}
+L_g&=Y^TM_gU-g_m\widehat Q-g_d\widehat G_d,\\
+z_g(d^0)&=\underbrace{G_ge}_{T_1}
++\underbrace{\sum_{i=1}^n e_{y,i}(u_{g,i}^Te)}_{T_2}
++\underbrace{Y^TM_g\epsilon}_{T_3}
++\underbrace{L_gm}_{T_4}.
+\end{aligned}
+\end{equation}
+Joint conditional independence of $(B,e,\epsilon)$ given $A$ zeroes all six cross outer products: conditioning on $(A,B,e)$ zeroes pairs with $T_3$ via $\mathbb E[\epsilon\mid A,B,e]=0$; conditioning on $(A,e)$ zeroes $\mathbb E[T_1T_2^T\mid A]$ via $\mathbb E[e_{y,i}\mid A,e]=0$; and conditioning on $(A,B)$ fixes $T_4$ while $T_1,T_2$ are linear in zero-mean $e$. Hence $\Omega_g=\sum_{r=1}^4\mathbb E[T_rT_r^T\mid A]$.
+
+In the local orthonormal frame $(u_i,u_i^\perp)$ with $u_i^\perp=(-\sin\theta_i,\cos\theta_i)^T$, $y_i=e^{t/2}(\cos\tilde\eta_i\,u_i+\sin\tilde\eta_i\,u_i^\perp)$. Using $\sinh t-(\cosh t-1)=1-e^{-t}\ge0$,
+\begin{align*}
+V_i&=\operatorname{Cov}(y_i\mid A)=\operatorname{diag}(\cosh t-1,\sinh t)\preceq(\sinh t)I_2,\\
+\operatorname{tr}V_i&=e^t-1=\zeta.
+\end{align*}
+Therefore:
+\begin{equation}\label{eq:firstthree}
+\begin{aligned}
+\mathbb E[T_1T_1^T\mid A]&=G_gPG_g,\\
+\mathbb E[T_2T_2^T\mid A]&=\sum_{i=1}^n(u_{g,i}^TPu_{g,i})V_i\\
+&\preceq p\!\left(\sum_{i=1}^n\|u_{g,i}\|^2\right)\!(\sinh t)I_2\preceq pA_g^2(\sinh t)I_2,\\
+\mathbb E[T_3T_3^T\mid A]&=r\mathbb E[Y^TM_g^2Y\mid A]=r\!\left(\frac{g_m^2}{n}Q+g_d^2G_d\right)\\
+&\quad+r\!\left[\frac{g_m^2}{n^3}+\left(1-\frac{1}{n}\right)g_d^2\right]\!\sum_{i=1}^n V_i,
+\end{aligned}
+\end{equation}
+where $\sum_i\|u_{g,i}\|^2=(g_m^2/n)\|\bar u\|^2+g_d^2\operatorname{tr}G_d\le A_g^2$, $M_g^2=(g_m^2/n^2)J_m+g_d^2H$, and $\sum_iV_i\preceq n(\sinh t)I_2$ bounds the angular remainder by $r[g_m^2/n^2+(n-1)g_d^2](\sinh t)I_2$.
+
+\subsection{Symmetric Residual Decomposition of \texorpdfstring{$L_g$}{Lg}}
+
+Define $J_i=y_iu_i^T+u_iy_i^T-u_iu_i^T-C_i\in\mathbb R^{2\times2}$. For all $n\ge2$,
+\begin{equation}\label{eq:lg}
+L_g=\underbrace{\sum_{i=1}^n\left(j_gJ_i-u_{g,i}e_{y,i}^T\right)}_{L_g^{(1)}}
++\underbrace{\frac{l_g}{n}\sum_{i\ne k}e_{y,i}e_{y,k}^T}_{L_g^{(2)}}.
+\end{equation}
+\emph{Verification:} $M_g$ has diagonal entries $j_g$ and off-diagonal entries $-l_g/n$; substituting $\widehat Q=n^{-2}\sum_iC_i+n^{-2}\sum_{i\ne k}y_iy_k^T$ into $g_m\widehat Q+g_d\widehat G_d$ places the same coefficients $j_g$ on $\sum_iC_i$ and $-l_g/n$ on $\sum_{i\ne k}y_iy_k^T$. Subtracting and writing $y_k=u_k+e_{y,k}$ yields
+\begin{align*}
+L_g&=j_g\sum_{i=1}^n(J_i-u_ie_{y,i}^T)+\frac{l_g}{n}\sum_{i\ne k}u_ie_{y,k}^T+\frac{l_g}{n}\sum_{i\ne k}e_{y,i}e_{y,k}^T.
+\end{align*}
+Using $\sum_{i:i\ne k}u_i=n\bar u-u_k$ gives coefficient $-j_gu_i+(l_g/n)(n\bar u-u_i)=l_g\bar u-g_du_i=-u_{g,i}$ on $e_{y,i}^T$, proving~\eqref{eq:lg}. Multiplying any single-index term in $L_g^{(1)}m$ by any distinct pair $e_{y,i}(e_{y,k}^Tm)$ ($i\ne k$) leaves an unmatched index, so $\mathbb E[(L_g^{(1)}m)^T(L_g^{(2)}m)\mid A]=0$.
+
+\subsection{Fourth Trigonometric Moments and Synthesis}
+
+In frame $(u_i,u_i^\perp)$ with $\tilde\eta=B_i-\theta_i\sim N(0,t)$,
+\begin{equation}\label{eq:jentries}
+\begin{aligned}
+J_{22}&=\tfrac{1}{2}(e^{2t}\cos 2\tilde\eta-1),\\
+J_{12}&=e^{t/2}\sin\tilde\eta-\tfrac{1}{2}e^{2t}\sin 2\tilde\eta,\\
+J_{11}+J_{22}&=2(e^{t/2}\cos\tilde\eta-1).
+\end{aligned}
+\end{equation}
+Odd parity of $J_{12}(J_{11}+J_{22})$ zeroes the off-diagonal entry of $\mathbb E[J_i^2\mid A]$, while product-to-sum identities and $\mathbb E[\cos(k\tilde\eta)\mid A]=e^{-k^2t/2}$ yield
+\begin{equation}\label{eq:jmoment}
+\begin{aligned}
+\mathbb E[J_{12}^2\mid A]&=\tfrac{1}{2}(e^t-e^{-t})-\tfrac{1}{2}(e^{2t}-e^{-2t})\\
+&\quad+\tfrac{1}{8}(e^{4t}-e^{-4t}),\\
+\mathbb E[J_{22}^2\mid A]&=\tfrac{1}{8}(e^{4t}+e^{-4t})-\tfrac{1}{4},\\
+\mathbb E[J_{12}^2+J_{22}^2\mid A]&=\tfrac{1}{4}(e^{4t}-1)-\sinh(2t)+\sinh t=\psi,\\
+\mathbb E[J_{22}^2-J_{11}^2\mid A]&=(1-e^{-t})^2(e^{2t}+1)\ge0.
+\end{aligned}
+\end{equation}
+Thus $\mathbb E[J_i^2\mid A]\preceq\psi I_2$. Independence, $j_g\ge0$, and conditional $L^2$ triangle inequality yield
+\begin{equation}\label{eq:l1bound}
+\begin{aligned}
+\|L_g^{(1)}m\|_{2,A}
+&\le j_g\left\|\sum_{i=1}^n J_im\right\|_{2,A}+\left\|\sum_{i=1}^n u_{g,i}(e_{y,i}^Tm)\right\|_{2,A}\\
+&\le\|m\|\left(\sqrt{n\psi}\,j_g+\sqrt{\sinh t}\,A_g\right).
+\end{aligned}
+\end{equation}
+For $E_{\rm off}=\sum_{i\ne k}e_{y,i}e_{y,k}^T$, expanding $\mathbb E[E_{\rm off}^TE_{\rm off}\mid A]$ leaves only direct ($i'=i,k'=k$) and reversed ($i'=k,k'=i$) pairings across $n(n-1)$ ordered pairs:
+\begin{equation}\label{eq:pairing}
+\begin{aligned}
+\mathbb E[E_{\rm off}^TE_{\rm off}\mid A]&=\sum_{i\ne k}(\zeta V_k+V_kV_i)\\
+&\preceq n(n-1)\bigl[(e^t-1)\sinh t+\sinh^2t\bigr]I_2\\
+&=n(n-1)\varphi I_2,
+\end{aligned}
+\end{equation}
+using $q^TV_kV_iq\le\|V_kq\|\|V_iq\|\le\sinh^2(t)\|q\|^2$. Orthogonal addition of $L_g^{(1)}m$ and $L_g^{(2)}m$, $\mathbb E[T_4T_4^T\mid A]\preceq\mathbb E[\|T_4\|^2\mid A]I_2$, and~\eqref{eq:firstthree} establish~\eqref{eq:cleanbound}.\hfill$\square$
+
+\section{Clipping Budget, Lemma~\ref{lem:clip}, and Additive Error Split}
+\label{app:clip}
+
+\textbf{1. Proof of~\eqref{eq:budget}.} Let $d_i^{0,H}=b_i+\operatorname{clip}(d_i^0-b_i,-k_i,k_i)$ and split $e_{d,i}^H=(d_i^{0,H}-d_i^0)+(d_i^H-d_i^{0,H})$. The first term has magnitude $(|d_i^0-b_i|-k_i)_+$ and conditional $L^2$ norm at most $q_i$; the second vanishes unless return $i$ is corrupted (probability $\le\pi_i$), where both values lie in $[b_i-k_i,b_i+k_i]$, so $|d_i^H-d_i^{0,H}|\le2k_i$ and $\|d_i^H-d_i^{0,H}\|_{2,A}\le2k_i\sqrt{\pi_i}$. Applying the conditional $L^2$ triangle inequality and summing squares over $i=1,\dots,n$ gives $\mathbb E[\|d^H-d^0\|^2\mid A]\le R^2$.\hfill$\square$
+
+\textbf{2. Proof of Lemma~\ref{lem:clip}.} Subtracting $z_g(d^0)$ from $z_g(d^H)$ cancels $-(g_m\widehat Q+g_d\widehat G_d)m$, leaving $\Delta=Y^TM_ge_d^H$ ($M_g=(g_m/n)J_m+g_dH$). Using $\|\Delta\|\le\|M_gY\|_F\|e_d^H\|$ and $e_d^H\perp B\mid A$:
+\begin{equation}\label{eq:clipproof}
+\begin{aligned}
+\mathbb E[\|\Delta\|^2\mid A]
+&\le\mathbb E[\|M_gY\|_F^2\mid A]\,\mathbb E[\|e_d^H\|^2\mid A]\\
+&\le R^2\operatorname{tr}\!\left[M_g^2(UU^T+\zeta I_n)\right]\\
+&=R^2\!\left[\tfrac{g_m^2}{n^2}(n\|\bar u\|^2+\zeta)\right.\\
+&\quad\qquad\left.+g_d^2\{\operatorname{tr}G_d+(n-1)\zeta\}\right]\le D_g^2,
+\end{aligned}
+\end{equation}
+using $\mathbb E[YY^T\mid A]=UU^T+\zeta I_n$, $M_g^2=(g_m^2/n^2)J_m+g_d^2H$, $\|\bar u\|\le1$, and $\operatorname{tr}G_d\le S_*$. Without $e_d^H\perp B\mid A$, $\|Y\|_F^2=ne^t$ and $\|M_g\|=\max(g_m/n,g_d)$ yield $D_g^{\rm dep}$.\hfill$\square$
+
+\emph{Remark on conditional independence.} A provable sufficient condition for $e_d^H\perp B\mid A$ is that outlier corruption depends only on $(e,\epsilon)$ and prior history (independent of \emph{both} $\eta$ and $\xi$) with $\sigma(A)$-measurable $(b_i,k_i)$; then $e_d^H$ is measurable w.r.t.\ $(A,e,\epsilon)$ and $A\perp(B,e,\epsilon)$ yields $e_d^H\perp B\mid A$. Merely excluding $\xi$ is \emph{not} sufficient: because $\phi=(A+\tau^2B)/(1+\tau^2)$, an angle-dependent corruption rule such as $d_i=d_i^0+M\mathbf1\{\phi_i>c\}$ ($M\ne0$) still depends on $B$ conditional on $A$, requiring $D_g^{\rm dep}$ instead of $D_g$.
+
+\textbf{3. Gaussian clean-tail bound.} When $d_i^0\mid A\sim N(\mu_i,\sigma_i^2)$ with standard normal PDF $\phi_N$ and survival function $\overline\Phi$, 1-Lipschitz distance to $[-k_i,k_i]$ and integration of $2\sigma_i^2\int_{\kappa_i^{\rm tail}}^\infty(u-\kappa_i^{\rm tail})^2\phi_N(u)\,du$ give
+\begin{equation}\label{eq:tail}
+\begin{aligned}
+q_i&=\sigma_i\Bigl\{2\bigl[(1+(\kappa_i^{\rm tail})^2)\overline\Phi(\kappa_i^{\rm tail})\\
+&\quad-\kappa_i^{\rm tail}\phi_N(\kappa_i^{\rm tail})\bigr]\Bigr\}^{1/2}+|\mu_i-b_i|,\quad
+\kappa_i^{\rm tail}=\frac{k_i}{\sigma_i}.
+\end{aligned}
+\end{equation}
+Here $|\mu_i-b_i|\le\|m\|+|b_i|$ and $\sigma_i\le\sqrt{p+r}$; in \texttt{src/fusion/update.py} (audit branch \texttt{audit\_pi is not None}), the Euclidean norm across returns applies Minkowski's upper bound $\sqrt{\sum_i(|b_i|+\|m\|)^2}$. Under finite second moments alone with $b_i=u(A_i)^Tm$, $q_i=\sqrt{p+r+4\|m\|^2}$ suffices.
+
+For the controlled fixed-$A=\theta$ diagnostics in Section~\ref{sec:experiments}.6 ($m=0$, $b_i=0$, $\sigma_i^2\le p+r$, common $k=z\sqrt{p+r}$), a simpler analytic bound follows directly from $Z\sim N(0,1)$ and $z>0$:
+\begin{align*}
+\mathbb E[(|Z|-z)_+^2]&=2\int_0^\infty u^2\phi_N(z+u)\,du\\
+&\le 2\phi_N(z)\int_0^\infty u^2e^{-zu}\,du=\frac{4\phi_N(z)}{z^3}.
+\end{align*}
+Scaling by the worst variance $p+r$ and summing over $n$ returns gives $R_{\rm tail}^2=n\cdot 4(p+r)\phi_N(z)/z^3$; non-occurrence of rare $6\sigma$ clips in finite samples is never the justification for $R>0$. Under additive bounded perturbations $u\in\mathbb R^n$ ($e_{\rm clip}=\operatorname{clip}(d^0+u,-k,k)-d^0$), 1-Lipschitzness of scalar clipping gives $\|\operatorname{clip}(d^0+u,-k,k)-\operatorname{clip}(d^0,-k,k)\|\le\|u\|$, so the conditional $L^2$ triangle inequality yields $\|e_{\rm clip}\|_{2,A}\le R_{\rm tail}+\|u\|_{2,A}$. For independent Bernoulli($\pi$) symmetric $\pm1$~m/s perturbations ($\mathbb E[\|u\|^2\mid A]=n\pi$), $R=R_{\rm tail}+\sqrt{n\pi}$ is a valid positive budget, and $(d^H-d^0)\perp B\mid A$ holds whenever $(e,\epsilon,u)$ are independent of $B$ given $A$ (with $b_i=0$).
+
+\textbf{4. Additive clean-error orthogonal split.} Setting $e_Y=Y-U$, the clean error $e_0=v-\widehat v_0$ splits orthogonally as
+\begin{equation}\label{eq:bridge}
+\begin{aligned}
+e_b&=(I_2-PG_g)e-PU^TM_g\epsilon,\qquad e_0=e_b+Pa_{\rm err},\\
+a_{\rm err}&=-\left[\sum_{i=1}^n e_{y,i}(u_{g,i}^Te)+e_Y^TM_g\epsilon+L_gm\right].
+\end{aligned}
+\end{equation}
+By Appendix~\ref{app:moments}, $\mathbb E[e_b(Pa_{\rm err})^T\mid A]=0$ and $\mathbb E[a_{\rm err}a_{\rm err}^T\mid A]\preceq\beta(g)I_2$, while under~\eqref{eq:coupling} ($w\ge0$), $\mathbb E[e_be_b^T\mid A]\preceq P-PWP\preceq P$ gives $\|q^Te_b\|_{2,A}\le\|Pq\|/\sqrt{p_0}$. Applying conditional Cauchy--Schwarz to $v-\widehat v_H=e_b+Pa_{\rm err}-P\Delta$ along $q$ recovers~\eqref{eq:transfer}.
+
+\section{Geometric Proofs of Lemmas~\ref{lem:coupling} and~\ref{lem:geometry}}
+\label{app:geometry}
+
+\textbf{1. Proof of Lemma~\ref{lem:coupling}.} Since $\|\bar u\|\ge\sqrt C>0$, let $u_*=\bar u/\|\bar u\|$. Because an arc of span $D\in(0,\pi)$ generates a convex cone containing $u_*$, every ray satisfies $u_*^Tu_i\in[\cos D,1]$. Replacing mean $u_*^T\bar u$ by midpoint $(1+\cos D)/2$ yields
+\begin{align*}
+u_*^TG_du_*&=\sum_{i=1}^n(u_*^Tu_i-u_*^T\bar u)^2\\
+&\le\sum_{i=1}^n\!\left(u_*^Tu_i-\frac{1+\cos D}{2}\right)^2\le n\sin^4(D/2)=s_*^2.
+\end{align*}
+For any $q\in\mathbb R^2$, put $\omega_1=\sqrt{q^TQq}\ge0$ and $\omega_2=\sqrt{q^TG_dq}\ge0$. Cauchy--Schwarz on $G_d\succeq0$ and $Q=\|\bar u\|^2u_*u_*^T$ ($\|\bar u\|\le1$) give
+\begin{equation}\label{eq:cross}
+\begin{aligned}
+|q^TQG_dq|&\le\sqrt{q^TQG_dQq}\,\omega_2\\
+&=\sqrt{\|\bar u\|^2(u_*^TG_du_*)(q^TQq)}\,\omega_2\le s_*\omega_1\omega_2,\\
+Q^2&\preceq Q,\qquad G_d^2\preceq S_*G_d.
+\end{aligned}
+\end{equation}
+Combining $P\preceq pI_2$ with~\eqref{eq:coupling} bounds the first two terms of~\eqref{eq:cleanbound}:
+\begin{equation}\label{eq:crossbound}
+\begin{aligned}
+&q^T\!\left[G_gPG_g+r\!\left(\frac{g_m^2}{n}Q+g_d^2G_d\right)\right]\!q\\
+&\le p\,q^T(g_m^2Q^2+g_mg_d(QG_d+G_dQ)+g_d^2G_d^2)q\\
+&\quad+r\!\left(\frac{g_m^2}{n}\omega_1^2+g_d^2\omega_2^2\right)\\
+&\le(\omega_1,\omega_2)\operatorname{diag}(g)K\operatorname{diag}(g)(\omega_1,\omega_2)^T\\
+&\le(\omega_1,\omega_2)\operatorname{diag}(2g-w)(\omega_1,\omega_2)^T=q^T(2G_g-W)q.
+\end{aligned}
+\end{equation}
+Substituting~\eqref{eq:crossbound} and Lemma~\ref{lem:clean} into~\eqref{eq:cleanidentity} (with $W\succeq0$) proves $\mathcal R_0(A)\preceq P-PWP+\beta(g)P^2$.\hfill$\square$
+
+\textbf{2. Proof of Lemma~\ref{lem:geometry}.} If $w_m=0$ or $w_d=0$, $\mathcal H(w)=0$ and $W\succeq0$ suffices. For $w_m,w_d>0$ with $w_d\ge w_m/n$, in frame $(u_*,u_*^\perp)$, $Q=\operatorname{diag}(\|\bar u\|^2,0)$ and $G_d=\left(\begin{smallmatrix}g_{11}&g_{12}\\ g_{12}&g_{22}\end{smallmatrix}\right)\succeq0$. Using $\det G_d\ge0$ and $w_d^2\ge w_mw_d/n$:
+\begin{equation}\label{eq:detw}
+\begin{aligned}
+\det W&=w_mw_d\|\bar u\|^2g_{22}+w_d^2\det G_d\\
+&\ge\frac{w_mw_d}{n}(n\|\bar u\|^2g_{22}+\det G_d)\\
+&=\frac{w_mw_d}{n}\det(nQ+G_d)=w_mw_d\lambda\!\left(1-\frac{\lambda}{n}\right).
+\end{aligned}
+\end{equation}
+Since $\lambda\le\min(S_*,n/2)$ implies $1-\lambda/n\ge\max(C,1/2)=\rho$, $\lambda\ge x$ gives $\det W\ge\rho xw_mw_d$. Meanwhile, $\|\bar u\|^2=1-\operatorname{tr}(G_d)/n$, $w_d-w_m/n\ge0$, $\operatorname{tr}G_d\le S_*$, and $1-S_*/n=C$ yield
+\begin{equation}\label{eq:tracew}
+\begin{aligned}
+\lambda_{\max}(W)&\le\operatorname{tr}W=w_m+\!\left(w_d-\frac{w_m}{n}\right)\!\operatorname{tr}G_d\\
+&\le w_m+\!\left(w_d-\frac{w_m}{n}\right)\!S_*=Cw_m+S_*w_d.
+\end{aligned}
+\end{equation}
+Dividing~\eqref{eq:detw} by~\eqref{eq:tracew} proves $W\succeq\rho x\mathcal H(w)I_2$ and Claim~(1). Unconditionally, $P^2\succeq p_0^2I_2$ and $\|\bar u\|^2\ge C$ give $\operatorname{tr}(PQP)\ge p_0^2C=c_0$ and $\operatorname{tr}(PG_dP)\ge0$, so tracing~\eqref{eq:transfer} proves Claim~(2).\hfill$\square$
+
+\section{Proofs of Theorem~\ref{thm:socp}, 1D Elimination, and Proposition~\ref{prop:positive}}
+\label{app:socp}
+
+\subsection{Theorem~\ref{thm:socp}: Conic Form, Attainment, and Uniqueness}
+
+\textbf{1. Rotated-cone representation.} (i) \emph{Harmonic gain $\mathcal H(w)$:} With $h_*\ge0$, $h_*\le\mathcal H(w)$ on $\mathbb R_+^2$ (including zero boundaries where nonnegativity forces $h_*=0$) is equivalent to
+\begin{equation}\label{eq:coneH}
+\begin{aligned}
+(w_m-S_*h_*)(w_d-Ch_*)&\ge S_*Ch_*^2,\\
+w_m-S_*h_*&\ge0,\qquad w_d-Ch_*\ge0.
+\end{aligned}
+\end{equation}
+(ii) \emph{Coupling PSD constraint~\eqref{eq:coupling}:} Because $S_*-s_*^2=nC(1-C)>0$,
+\begin{equation}\label{eq:Ksplit}
+\begin{aligned}
+K&=\operatorname{diag}(\kappa)+v_Kv_K^T,\\
+\kappa&=\begin{pmatrix}r/n\\ p(S_*-s_*^2)+r\end{pmatrix}\!>0,\quad
+v_K=\sqrt p\begin{pmatrix}1\\ s_*\end{pmatrix}.
+\end{aligned}
+\end{equation}
+Hence~\eqref{eq:coupling} holds iff auxiliary $b_m^K,b_d^K,s_m^K,s_d^K\ge0$ satisfy
+\begin{equation}\label{eq:coneK}
+\begin{aligned}
+b_i^K+\kappa_ig_i^2&\le 2g_i-w_i,& b_i^Ks_i^K&\ge v_{K,i}^2g_i^2\ \ (i\in\{m,d\}),\\
+s_m^K+s_d^K&\le1.&&
+\end{aligned}
+\end{equation}
+(iii) \emph{Total penalty $\mathcal B(g)$:} Set $c_{m,\beta}=\sqrt{(p/n+r/n^2)\sinh t}>0$, $c_{d,\beta}=\sqrt{(pS_*+r(n-1))\sinh t}>0$, and
+\begin{equation}\label{eq:betavec}
+F(g,u_A)=\begin{pmatrix}
+c_{m,\beta}g_m\\
+c_{d,\beta}g_d\\
+\|m\|(\sqrt{n\psi}\,j_g+\sqrt{\sinh t}\,u_A)\\
+\|m\|\sqrt{(1-1/n)\varphi}\,|l_g|
+\end{pmatrix},
+\end{equation}
+so $\beta(g)=\|F(g,A_g)\|^2$. Replacing $|l_g|$ by $l_*$ to form $\widetilde F(g,u_A,l_*)$, imposing $u_A\ge\|(g_m/\sqrt n,\sqrt{S_*}g_d)\|$, $d_*\ge D_g$, $l_*\ge\pm l_g$, $b_*\ge\|\widetilde F(g,u_A,l_*)\|$, rotated cone $q_*\cdot 1\ge(b_*+d_*)^2$ ($q_*\ge0$), and $B_*\ge q_*+2d_*/\sqrt{p_0}$ yields an exact SOCP maximizing $\rho xh_*-B_*$ subject to $c_0w_m\ge T_PB_*$ (by coordinatewise monotonicity for $g\ge0$, where $j_g\ge0$).
+
+\textbf{2. Convexity, compactness, and strict gain uniqueness.} Factoring $K=K_0K_0^T\succ0$ writes~\eqref{eq:coupling} via Schur complement as the affine LMI
+\[
+\begin{pmatrix}\operatorname{diag}(2g-w)&\operatorname{diag}(g)K_0\\ K_0^T\operatorname{diag}(g)&I_2\end{pmatrix}\succeq0,
+\]
+so the feasible set is closed, convex, contains $(0,0)$ ($f=0$), and sits in the compact box $0\le g_i\le2/K_{ii}$, $0\le w_i\le2g_i$, ensuring attainment of $f^*\ge0$.
+
+To prove uniqueness of $g^*$, we show $\mathcal B(g)$ is \emph{strictly convex} on $\mathbb R_+^2$. Take $g^{(1)}\ne g^{(2)}\in\mathbb R_+^2$, $\theta_\lambda\in(0,1)$, and $\bar g=(1-\theta_\lambda)g^{(1)}+\theta_\lambda g^{(2)}$: (a) \emph{Non-collinear pair:} Because $c_{m,\beta},c_{d,\beta}>0$, the first two coordinates of $F(g^{(1)},A_{g^{(1)}})$ and $F(g^{(2)},A_{g^{(2)}})$ are linearly independent; component convexity, $\mathbb R_+^4$-norm monotonicity, and the strict triangle inequality give $\sqrt{\beta(\bar g)}<(1-\theta_\lambda)\sqrt{\beta(g^{(1)})}+\theta_\lambda\sqrt{\beta(g^{(2)})}$, hence $\mathcal B(\bar g)<(1-\theta_\lambda)\mathcal B(g^{(1)})+\theta_\lambda\mathcal B(g^{(2)})$. (b) \emph{Collinear pair $g^{(1)}=\gamma_1\tilde g,g^{(2)}=\gamma_2\tilde g$ ($\tilde g\in\mathbb R_+^2\setminus\{0\}$, $\gamma_1\ne\gamma_2\ge0$):} Along ray $\tilde g$,
+\[
+\mathcal B(\gamma\tilde g)=\gamma^2\!\left(\sqrt{\beta(\tilde g)}+D_{\tilde g}\right)^2+\frac{2D_{\tilde g}}{\sqrt{p_0}}\gamma
+\]
+has strictly positive quadratic curvature $(\sqrt{\beta(\tilde g)}+D_{\tilde g})^2\ge\beta(\tilde g)>0$. Two optima with $g^{(1)}\ne g^{(2)}$ would give a feasible midpoint strictly increasing $f$, a contradiction. (Equal-split weights $w_i^{\rm old}=2g_i-K_{ii}g_i^2-ps_*g_mg_d$ leave the PSD remainder $ps_*g_mg_d(1,-1)^T(1,-1)\succeq0$ in~\eqref{eq:coupling}, and thus satisfy the coupling constraint whenever $w^{\rm old}\ge0$, $w_d^{\rm old}\ge w_m^{\rm old}/n$, and $c_0w_m^{\rm old}\ge T_P\mathcal B(g)$ also hold.)\hfill$\square$
+
+\textbf{3. Analytical 1D elimination of $w^*(g)$.} Fixing $g$ fixes $\mathcal B(g)$, $u_i^{\max}=2g_i-K_{ii}g_i^2$, and $\chi_{md}=(K_{12}g_mg_d)^2$. Eq.~\eqref{eq:coupling} becomes $w_i\le u_i^{\max}$ and $(u_m^{\max}-w_m)(u_d^{\max}-w_d)\ge\chi_{md}$. If $g_mg_d=0$, the coupling boundary is $w_i=u_i^{\max}$, which must still be checked against $w_i\ge0$, $w_d\ge w_m/n$, and $c_0w_m\ge T_P\mathcal B(g)$ (under $t>0$, any point with $g_m=0,g_d>0$ forces $w_m=0$ while $\mathcal B(g)>0$, violating the trace fuse so only $g=0$ is feasible on the axes); if $g_m,g_d>0$, monotonicity pins $w_d(w_m)=u_d^{\max}-\chi_{md}/(u_m^{\max}-w_m)$ over the 1D interval from $w_m\ge\max(0,T_P\mathcal B(g)/c_0)$ and $w_d(w_m)\ge\max(0,w_m/n)$, solved in $O(1)$ time via a scalar quadratic in \texttt{selective.py}.
+
+\subsection{Proposition~\ref{prop:positive}: Slope Criterion Proof}
+
+\emph{Necessity:} Feasible $(g,w)$ with $f(g,w)>0$ requires $g\ne0$ (else $w=0\implies f=0$), so $\beta(g)>0$ and $\mathcal B(g)>2D_g/\sqrt{p_0}$. Setting $\tilde g=w/2\in\mathbb R_+^2$ gives $\tilde g_d\ge\tilde g_m/n$ and $0\le\tilde g_i\le g_i\implies D_{\tilde g}\le D_g$. Then $\rho x\mathcal H(2\tilde g)=\rho x\mathcal H(w)>\mathcal B(g)>2D_{\tilde g}/\sqrt{p_0}$ and $2c_0\tilde g_m=c_0w_m\ge T_P\mathcal B(g)>2T_PD_{\tilde g}/\sqrt{p_0}$ prove~\eqref{eq:positive}.
+
+\emph{Sufficiency:} Given $\tilde g\ge0$ ($\tilde g_d\ge\tilde g_m/n$) obeying~\eqref{eq:positive}, choose $M>0$ with $2M\ge\|K\|\max(\tilde g_m,\tilde g_d)$ and set $g(\varepsilon)=\varepsilon\tilde g$, $w(\varepsilon)=2\varepsilon(1-\varepsilon M)\tilde g$ ($\varepsilon\in(0,1/M)$). Using $\mathcal H(w(\varepsilon))=\varepsilon(1-\varepsilon M)\mathcal H(2\tilde g)$ and $\mathcal B(\varepsilon\tilde g)=\varepsilon\frac{2D_{\tilde g}}{\sqrt{p_0}}+\varepsilon^2(\sqrt{\beta(\tilde g)}+D_{\tilde g})^2$:
+\begin{align*}
+&\frac{f(g(\varepsilon),w(\varepsilon))}{\varepsilon}
+=\left[\rho x\mathcal H(2\tilde g)-\frac{2D_{\tilde g}}{\sqrt{p_0}}\right]\\
+&\quad-\varepsilon\!\left[M\rho x\mathcal H(2\tilde g)+\bigl(\sqrt{\beta(\tilde g)}+D_{\tilde g}\bigr)^2\right],\\
+&\frac{c_0w_m(\varepsilon)-T_P\mathcal B(g(\varepsilon))}{\varepsilon}
+=\left[2c_0\tilde g_m-\frac{2T_PD_{\tilde g}}{\sqrt{p_0}}\right]\\
+&\quad-\varepsilon\!\left[2Mc_0\tilde g_m+T_P\bigl(\sqrt{\beta(\tilde g)}+D_{\tilde g}\bigr)^2\right],
+\end{align*}
+both strictly positive for sufficiently small $\varepsilon\in(0,1/M)$.\hfill$\square$
+
+\section{Proofs of Theorem~\ref{thm:global} and Radial-Fallback Bounds}
+\label{app:global}
+
+\textbf{1. Proof of Theorem~\ref{thm:global}.} Let $\mathcal E=\{L\le\lambda\}$. On $\mathcal A\cap\mathcal E$, $x=\min(L,S_*,n/2)\le\lambda$: verified dual-channel updates ($f(A)>0$) satisfy $\mathcal R_H(A)\preceq P-f(A)P^2$ by Lemmas~\ref{lem:coupling}--\ref{lem:geometry} and Theorem~\ref{thm:transfer}, while zero-update fallbacks ($\widehat v_H=m,f(A)=0$) satisfy $\mathcal R_H(A)=P=P-0\cdot P^2$. Thus $\{\mathcal R_H(A)\npreceq P-f(A)P^2\}\cap\mathcal A\subseteq\mathcal A\cap\mathcal E^c$, giving $\Pr_\theta\{\mathcal R_H(A)\preceq P-f(A)P^2\mid\mathcal A\}\ge\Pr_\theta(\mathcal E\mid\mathcal A)\ge1-\delta$ by Proposition~\ref{prop:selection}(2). Across the full sample space, $\mathcal A^c$ retains $P\preceq P$ and $\mathcal A\cap\mathcal E$ obeys $P-f(A)P^2\preceq P$, confining violations to $\mathcal A\cap\mathcal E^c$:
+\begin{align*}
+\Pr_\theta\{\mathcal R_H(A)\npreceq P\}
+&\le\Pr_\theta(\mathcal A\cap\mathcal E^c)\\
+&=\Pr_\theta(\mathcal A)\Pr_\theta(\mathcal E^c\mid\mathcal A)\le\delta\Pr_\theta(\mathcal A),
+\end{align*}
+which is at most $\delta\alpha$ when $\lambda\le\ell$ via Proposition~\ref{prop:selection}(1).\hfill$\square$
+
+\textbf{2. Proof of~\eqref{eq:radial}--\eqref{eq:globalradial} and tangential slack necessity.} Fix $A\in\mathcal U^c$ under budget $R(A)$, $g=(a,0)^T$ ($a\ge0$), and $w_d=0$. Homogeneity yields $\beta(a,0)=a^2\beta(1,0)$, $D_{(a,0)}=aD_1$, and $\mathcal B(a,0)=B_1a^2+\frac{2D_1}{\sqrt{p_0}}a$. With $c_{\rm num}=[c_0-T_PD_1/\sqrt{p_0}]_+\ge0$ and $c_{\rm den}=c_0K_{11}+T_PB_1>0$, $a=c_{\rm num}/c_{\rm den}\in[0,1/K_{11}]$ ensures $w_m=2a-K_{11}a^2\ge0$ obeys~\eqref{eq:coupling}. Lemma~\ref{lem:coupling} and Theorem~\ref{thm:transfer} yield $\mathcal R_{\rm rad}(A)\preceq P-w_mPQP+\mathcal B(a,0)P^2\preceq P+\mathcal B(a,0)P^2$. Taking the trace directly---using $\operatorname{tr}(PQP)\ge p_0^2C=c_0$ and $\operatorname{tr}(P^2)=T_P$, without invoking Lemma~\ref{lem:geometry}'s premise $w_d\ge w_m/n$---reduces to the strictly convex quadratic
+\begin{equation}\label{eq:radialquad}
+-c_0w_m+T_P\mathcal B(a,0)=c_{\rm den}a^2-2\!\left(c_0-\frac{T_PD_1}{\sqrt{p_0}}\right)\!a,
+\end{equation}
+minimized on $a\ge0$ at $a=c_{\rm num}/c_{\rm den}$ with value $-c_{\rm num}^2/c_{\rm den}\le0$, proving~\eqref{eq:radialbound}. When budget premises hold across $\mathcal U^c$, $\mathcal R_H(A)\preceq P-f_{\rm eff}(A)P^2\preceq P_{\rm base}(A)$ holds on $\mathcal U^c$ and $\mathcal U\cap\mathcal E$, confining failures to $\mathcal A\cap\mathcal E^c$ and proving~\eqref{eq:globalradial}.
+
+To confirm tangential slack necessity, set $\theta=0$ ($u_i=(1,0)^T$), $P=I_2$, clean unclipped $d^0$, and $q=(0,1)^T$ ($G_gq=0$). Eq.~\eqref{eq:firstthree} ($q^TV_iq=\sinh t$) yields
+\begin{align*}
+q^T(\mathcal R_0(A)-P)q&=q^T\Omega_gq\ge q^T\mathbb E[T_3T_3^T\mid A]q\\
+&=r\sinh t\!\left[\frac{g_m^2}{n^2}+(n-1)g_d^2\right]>0
+\end{align*}
+for all $(g_m,g_d)\ne(0,0)$, proving strictly positive tangential variance injection.\hfill$\square$
+
+\section{Single-Return Boundary and Closed-Loop Schur Covariance}
+\label{app:boundary}
+
+\textbf{1. Single-return handling ($n=1$).} When $n=1$, $H=0$, so angular gating and difference channels ($g_d=0$) do not apply. In single-step audit mode (\texttt{audit\_pi is not None}), $\phi_1$ is still split via~\eqref{eq:fission} so intervals and budgets are fixed on $A_1$ before applying radial gain~\eqref{eq:radial} ($n=1$) on $B_1$; in online tracking (\texttt{audit\_pi is None}, $R=0$), raw $\phi_1$ ($t=s^2$) is used directly to avoid inflating single-return angle variance.
+
+\newpage
+\textbf{2. Closed-loop $4\times4$ Schur covariance congruence.} Partitioning the 4D prior covariance of $(p_{\rm xy}^T,v^T)^T\in\mathbb R^4$ as $\Sigma\succ0$, given updated velocity $\widehat v_H$ and proxy velocity covariance $P_+\succ0$, define $J=P_{pv}P^{-1}$ and Schur complement $S_p=P_{pp}-P_{pv}P^{-1}P_{pv}^T\succ0$:
+\begin{equation}\label{eq:schur}
+\begin{aligned}
+\Sigma&=\begin{pmatrix}P_{pp}&P_{pv}\\ P_{pv}^T&P\end{pmatrix}\!\succ0,\\
+p_{\rm xy}^+&=p_{\rm xy}+J(\widehat v_H-m),\qquad v^+=\widehat v_H,\\
+\Sigma_+&=\begin{pmatrix}I_2&J\\ 0&I_2\end{pmatrix}
+\begin{pmatrix}S_p&0\\ 0&P_+\end{pmatrix}
+\begin{pmatrix}I_2&0\\ J^T&I_2\end{pmatrix}\\
+&=\Sigma-\begin{pmatrix}P_{pv}\\ P\end{pmatrix}P^{-1}(P-P_+)P^{-1}\begin{pmatrix}P_{pv}^T&P\end{pmatrix}\\
+&\succ0.
+\end{aligned}
+\end{equation}
+Because $\operatorname{diag}(S_p,P_+)\succ0$ and the block-triangular factor is nonsingular,~\eqref{eq:schur} preserves $\Sigma_+\succ0$ unconditionally (checked per frame via Cholesky factorization). Because radial fallback substitutes branch-$A$ mean direction $\hat u_A$ for unknown $\bar u$ inside $P_+$ and single-step $\mathcal R_H(A)$ conditions only on $A$, $\Sigma_+$ serves strictly as an SPD engineering covariance proxy.
+
+\end{appendices}
+
+\end{document}

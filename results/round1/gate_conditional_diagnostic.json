@@ -1,0 +1,96 @@
+{
+  "status": "complete",
+  "model": "controlled Gaussian-angle conditional T sampling, fixed n=5, no inference/GT or dataset",
+  "seed": 20261227,
+  "parameters": {
+    "n": 5,
+    "D_deg": 10,
+    "s_deg": 0.7,
+    "tau": 1.5,
+    "t_A": 0.0004851032410103334,
+    "ell": 0.005,
+    "alpha": 0.05,
+    "delta": 0.1,
+    "threshold_h": 27.415052828665843
+  },
+  "cases": [
+    {
+      "span_deg": 0.0,
+      "lambda_true": 0.0,
+      "k0": 0.0,
+      "gate_acceptance_probability": 1.6384626839356444e-05,
+      "weak_geometry": true,
+      "conditional_samples": 400,
+      "covered": 362,
+      "coverage": 0.905,
+      "wilson_95": [
+        0.8722916530824946,
+        0.9300033885067253
+      ],
+      "zero_lower_bound": 362,
+      "x_capped": 0,
+      "max_abs_root_residual": 1.4863665853681596e-12,
+      "min_root_residual": -1.27675647831893e-12,
+      "max_root_residual": 1.4863665853681596e-12
+    },
+    {
+      "span_deg": 2.0,
+      "lambda_true": 0.0007614778245130308,
+      "k0": 1.5698587127158556,
+      "gate_acceptance_probability": 0.00029203477801179625,
+      "weak_geometry": true,
+      "conditional_samples": 400,
+      "covered": 359,
+      "coverage": 0.8975,
+      "wilson_95": [
+        0.8638965789864277,
+        0.9235411470178065
+      ],
+      "zero_lower_bound": 337,
+      "x_capped": 0,
+      "max_abs_root_residual": 1.7474910407599964e-12,
+      "min_root_residual": -1.6888712650597881e-12,
+      "max_root_residual": 1.7474910407599964e-12
+    },
+    {
+      "span_deg": 5.0,
+      "lambda_true": 0.004757080326396705,
+      "k0": 9.811616954474097,
+      "gate_acceptance_probability": 0.04143364901813188,
+      "weak_geometry": true,
+      "conditional_samples": 400,
+      "covered": 365,
+      "coverage": 0.9125,
+      "wilson_95": [
+        0.8807392673857087,
+        0.9364130897884967
+      ],
+      "zero_lower_bound": 272,
+      "x_capped": 0,
+      "max_abs_root_residual": 1.7910117833253025e-12,
+      "min_root_residual": -1.7910117833253025e-12,
+      "max_root_residual": 1.2287948436551233e-12
+    },
+    {
+      "span_deg": 10.0,
+      "lambda_true": 0.018997548896046403,
+      "k0": 39.24646781789639,
+      "gate_acceptance_probability": 0.9017756285262754,
+      "weak_geometry": false,
+      "conditional_samples": 400,
+      "covered": 344,
+      "coverage": 0.86,
+      "wilson_95": [
+        0.8225607694538969,
+        0.8905903786254096
+      ],
+      "zero_lower_bound": 41,
+      "x_capped": 0,
+      "max_abs_root_residual": 1.3965273382154919e-11,
+      "min_root_residual": -1.3915091301441862e-11,
+      "max_root_residual": 1.3965273382154919e-11
+    }
+  ],
+  "elapsed_seconds": 2.1513883999978134,
+  "warning": "Numerical diagnostic only; finite Monte Carlo is not proof, exact infimum/PIT defines theory, not one-sided floating point root."
+}

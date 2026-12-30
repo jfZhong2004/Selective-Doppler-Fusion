@@ -1,0 +1,19 @@
+{
+  "python": "3.12.4",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "elapsed_s": 21.718677282333374,
+  "conic_solver_availability": {
+    "cvxpy": false,
+    "clarabel": false,
+    "scs": false,
+    "cvxopt": false,
+    "ecos": false
+  },
+  "source_sha256": "614cd0f7c52c51a3dbc67b676c0a640f42fe19384ec4b10fd989fe3d9c6c9a91",
+  "n_cases": 54,
+  "n_attempts": 216,
+  "failures": 24,
+  "infeasible_attempts": 17,
+  "max_objective_improvement": 2.7181522508831303e-11
+}

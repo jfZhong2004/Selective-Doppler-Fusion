@@ -1,0 +1,4970 @@
+[
+  {
+    "case": 0,
+    "start": "runtime",
+    "success": false,
+    "message": "Iteration limit reached",
+    "iterations": 500,
+    "objective": 2.243235699882044e-06,
+    "min_constraint": -1.1658968481846063e-06,
+    "constraints": [
+      -1.1658968481846063e-06,
+      1.5146591657044325e-06,
+      0.34286807353877785,
+      0.00027675503753871097
+    ],
+    "v": [
+      0.0027390209693891345,
+      0.008917395233381618,
+      0.0054636735696050745,
+      0.017675690912165046
+    ],
+    "feasible_tol_1e9": false,
+    "ms": 935.851599999296
+  },
+  {
+    "case": 0,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.9494999976595864
+  },
+  {
+    "case": 0,
+    "start": "tiny_equal",
+    "success": false,
+    "message": "Iteration limit reached",
+    "iterations": 500,
+    "objective": 2.2431854902642146e-06,
+    "min_constraint": -1.4563467112040637e-06,
+    "constraints": [
+      -1.4563467112040637e-06,
+      1.4563297045462563e-06,
+      0.3411042073961605,
+      0.0002754142553509901
+    ],
+    "v": [
+      0.0027253139261744588,
+      0.00887112404972701,
+      0.005436667371388323,
+      0.017584795540839717
+    ],
+    "feasible_tol_1e9": false,
+    "ms": 931.4946999984386
+  },
+  {
+    "case": 0,
+    "start": "small_equal",
+    "success": false,
+    "message": "Iteration limit reached",
+    "iterations": 500,
+    "objective": 2.1452523669665694e-06,
+    "min_constraint": -7.927427393642844e-07,
+    "constraints": [
+      -7.927427393642844e-07,
+      7.735211775347179e-07,
+      0.2707759592077244,
+      0.00023918304694948297
+    ],
+    "v": [
+      0.0023548460697518907,
+      0.007035414940101077,
+      0.004698990603875096,
+      0.013971811117350295
+    ],
+    "feasible_tol_1e9": false,
+    "ms": 1009.852300001512
+  },
+  {
+    "case": 1,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.4005999985092785
+  },
+  {
+    "case": 1,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.0907999969494995
+  },
+  {
+    "case": 1,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 19,
+    "objective": -4.541121896565932e-21,
+    "min_constraint": -1.0399169143135985e-20,
+    "constraints": [
+      0.0,
+      5.0993433356895526e-17,
+      0.0,
+      -1.0399169143135985e-20
+    ],
+    "v": [
+      0.0,
+      1.3010426069826053e-18,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 46.544699998776196
+  },
+  {
+    "case": 1,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 23,
+    "objective": -1.752948003138051e-15,
+    "min_constraint": -4.014250927186137e-15,
+    "constraints": [
+      0.0,
+      1.1086019030768047e-12,
+      0.0,
+      -4.014250927186137e-15
+    ],
+    "v": [
+      4.295832374424464e-13,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 26.063299999805167
+  },
+  {
+    "case": 2,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.594899997144239
+  },
+  {
+    "case": 2,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.2882999983266927
+  },
+  {
+    "case": 2,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 7,
+    "objective": -4.692687523447362e-15,
+    "min_constraint": -6.988621790771712e-13,
+    "constraints": [
+      -6.988621790771712e-13,
+      7.217113789368356e-13,
+      -1.9300751263654052e-14,
+      1.7305358786523082e-14
+    ],
+    "v": [
+      1.2281031087481742e-15,
+      2.687704074351384e-14,
+      5.44074395002304e-13,
+      1.6926702268638324e-14
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 5.99309999961406
+  },
+  {
+    "case": 2,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 3,
+    "objective": -1.6084389980897401e-15,
+    "min_constraint": -3.584145760763974e-15,
+    "constraints": [
+      2.648130329132727e-15,
+      1.8452917340440732e-13,
+      1.63657745661593e-13,
+      -3.584145760763974e-15
+    ],
+    "v": [
+      2.0337808965926517e-15,
+      8.916787147994507e-15,
+      2.0152607881074314e-15,
+      8.417447511580023e-15
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.9607000031101052
+  },
+  {
+    "case": 3,
+    "start": "runtime",
+    "success": false,
+    "message": "Iteration limit reached",
+    "iterations": 500,
+    "objective": 0.0030431569972808716,
+    "min_constraint": -7.021259280036961e-09,
+    "constraints": [
+      -7.021259280036961e-09,
+      0.0014545501933055593,
+      7.078020903077873,
+      0.0035708671651621506
+    ],
+    "v": [
+      0.07656754194921482,
+      0.2410310763210844,
+      0.14104951816161282,
+      0.3658196997847505
+    ],
+    "feasible_tol_1e9": false,
+    "ms": 1570.683599999029
+  },
+  {
+    "case": 3,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.9031999979924876
+  },
+  {
+    "case": 3,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 32,
+    "objective": 0.003043156924805246,
+    "min_constraint": 1.860943040291052e-11,
+    "constraints": [
+      1.860943040291052e-11,
+      0.0014543028448984591,
+      7.077414125265815,
+      0.0035713717676586734
+    ],
+    "v": [
+      0.07656305560281673,
+      0.24100094112859075,
+      0.14104198889584835,
+      0.3657884893458099
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 30.189199998858385
+  },
+  {
+    "case": 3,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 23,
+    "objective": 0.003043156925830616,
+    "min_constraint": 1.1366995073067848e-10,
+    "constraints": [
+      1.1366995073067848e-10,
+      0.0014543356378178755,
+      7.077420920702043,
+      0.003571379303956189
+    ],
+    "v": [
+      0.07656326189503058,
+      0.24100129015772884,
+      0.14104235506035273,
+      0.3657888481568754
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 42.21429999961401
+  },
+  {
+    "case": 4,
+    "start": "runtime",
+    "success": false,
+    "message": "Iteration limit reached",
+    "iterations": 500,
+    "objective": 0.002201792476645416,
+    "min_constraint": -2.023161704085754e-08,
+    "constraints": [
+      -2.023161704085754e-08,
+      0.001021350876747137,
+      6.325638116990319,
+      0.0014152750765424492
+    ],
+    "v": [
+      0.06042874853286372,
+      0.20551112307856126,
+      0.11333592550193253,
+      0.3265148601068684
+    ],
+    "feasible_tol_1e9": false,
+    "ms": 1291.5140999975847
+  },
+  {
+    "case": 4,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.94600000011269
+  },
+  {
+    "case": 4,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 26,
+    "objective": 0.002201792236815301,
+    "min_constraint": 8.881447793461679e-11,
+    "constraints": [
+      8.881447793461679e-11,
+      0.0010209461224588994,
+      6.324387276383085,
+      0.0014162178631910325
+    ],
+    "v": [
+      0.06041875329235736,
+      0.205456442370496,
+      0.11331843668893801,
+      0.32645045664873634
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 19.630400001915405
+  },
+  {
+    "case": 4,
+    "start": "small_equal",
+    "success": false,
+    "message": "Iteration limit reached",
+    "iterations": 500,
+    "objective": 0.0022017957567594844,
+    "min_constraint": -1.5121687094171049e-06,
+    "constraints": [
+      -1.5121687094171049e-06,
+      0.0010211710231627772,
+      6.3255132855869,
+      0.0014146547299248398
+    ],
+    "v": [
+      0.0604177228391466,
+      0.20550526287006726,
+      0.11331846557652767,
+      0.3265079154273009
+    ],
+    "feasible_tol_1e9": false,
+    "ms": 913.1500999974378
+  },
+  {
+    "case": 5,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.298399998631794
+  },
+  {
+    "case": 5,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.9895999974105507
+  },
+  {
+    "case": 5,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 17,
+    "objective": -2.187318107024105e-13,
+    "min_constraint": -5.008958465085201e-13,
+    "constraints": [
+      -4.3985412437551933e-13,
+      0.0,
+      4.956377665331717e-11,
+      -5.008958465085201e-13
+    ],
+    "v": [
+      0.0,
+      1.2533440489294573e-12,
+      0.0,
+      2.529132907667434e-12
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 27.822600000945386
+  },
+  {
+    "case": 5,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 3,
+    "objective": -1.1378165896627228e-13,
+    "min_constraint": -2.5135736575235627e-13,
+    "constraints": [
+      6.037672626559284e-13,
+      7.716024357149578e-12,
+      8.817482301244731e-12,
+      -2.5135736575235627e-13
+    ],
+    "v": [
+      4.587955486196793e-13,
+      4.292365006298653e-13,
+      4.4967146868059304e-13,
+      4.64740875991132e-13
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.313600001798477
+  },
+  {
+    "case": 6,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 8.43294638207541e-05,
+    "min_constraint": -3.607682728945516e-17,
+    "constraints": [
+      -3.607682728945516e-17,
+      0.0010029376655301863,
+      0.5633029010860301,
+      0.003047710822671654
+    ],
+    "v": [
+      0.03306506317200078,
+      0.023404743370432992,
+      0.06367325357922414,
+      0.04566449463923856
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.822000001790002
+  },
+  {
+    "case": 6,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.9314999988419004
+  },
+  {
+    "case": 6,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 31,
+    "objective": 8.43294564238851e-05,
+    "min_constraint": 2.9301105812507e-14,
+    "constraints": [
+      2.9301105812507e-14,
+      0.0010024163164379823,
+      0.563128260785697,
+      0.0030472234803345377
+    ],
+    "v": [
+      0.03305875758623697,
+      0.023397509093102675,
+      0.06366159354765862,
+      0.04565073120641336
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 30.13930000088294
+  },
+  {
+    "case": 6,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 24,
+    "objective": 8.432945708096242e-05,
+    "min_constraint": 3.7548090992770705e-12,
+    "constraints": [
+      3.7548090992770705e-12,
+      0.001002485073504208,
+      0.5631353478945728,
+      0.0030473188522675216
+    ],
+    "v": [
+      0.033059829698776716,
+      0.023397844414750662,
+      0.06366360272435684,
+      0.04565136461585057
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 28.945100002601976
+  },
+  {
+    "case": 7,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.0658999999577645
+  },
+  {
+    "case": 7,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.9581999984220602
+  },
+  {
+    "case": 7,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 4,
+    "objective": -2.5906522063431625e-19,
+    "min_constraint": -5.9325935525258425e-19,
+    "constraints": [
+      4.7410545468966545e-18,
+      2.3032223272959245e-16,
+      3.9508044422668456e-16,
+      -5.9325935525258425e-19
+    ],
+    "v": [
+      1.8371586369224536e-18,
+      2.3626346719115634e-17,
+      0.0,
+      2.985055197611331e-17
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 3.102099999523489
+  },
+  {
+    "case": 7,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 31,
+    "objective": -1.3156198893738729e-09,
+    "min_constraint": -1.5353494880352738e-13,
+    "constraints": [
+      -1.5353494880352738e-13,
+      1.4132993759799046e-13,
+      6.435016221387982e-06,
+      1.3684618168922001e-08
+    ],
+    "v": [
+      2.0007260784806296e-07,
+      2.528535761739303e-07,
+      4.00145252035751e-07,
+      5.057070140524099e-07
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 29.814299999998184
+  },
+  {
+    "case": 8,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.1186999981873669
+  },
+  {
+    "case": 8,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.910999999177875
+  },
+  {
+    "case": 8,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 4,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 3.980299999966519
+  },
+  {
+    "case": 8,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 3,
+    "objective": -6.147627973083015e-14,
+    "min_constraint": -1.356873677277836e-13,
+    "constraints": [
+      1.8146879050823454e-13,
+      1.1512897868036003e-12,
+      1.4753916752348547e-12,
+      -1.356873677277836e-13
+    ],
+    "v": [
+      1.2933343253515188e-13,
+      1.0210697111843919e-13,
+      1.1802855242638854e-13,
+      1.1722751675630194e-13
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.4631999986013398
+  },
+  {
+    "case": 9,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.05519044968696697,
+    "min_constraint": -8.326672684688674e-17,
+    "constraints": [
+      -8.326672684688674e-17,
+      0.15172422614029288,
+      4.674658796561734,
+      3.469446951953614e-18
+    ],
+    "v": [
+      0.3724457684622821,
+      0.2593407201978255,
+      0.44502508276761626,
+      0.3748897921333406
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.8658000008144882
+  },
+  {
+    "case": 9,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.828700002079131
+  },
+  {
+    "case": 9,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 17,
+    "objective": 0.055190449686973383,
+    "min_constraint": -1.1892917206601794e-13,
+    "constraints": [
+      -1.1892917206601794e-13,
+      0.1517242037975153,
+      4.674658797039513,
+      -6.730727086790012e-16
+    ],
+    "v": [
+      0.37244578130348865,
+      0.2593407177776182,
+      0.44502508250088274,
+      0.3748897921564375
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 16.533800000615884
+  },
+  {
+    "case": 9,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 17,
+    "objective": 0.05519044968696743,
+    "min_constraint": -1.170244456893954e-14,
+    "constraints": [
+      -1.170244456893954e-14,
+      0.15172420243580215,
+      4.674658798348927,
+      -1.734723475976807e-17
+    ],
+    "v": [
+      0.3724457801153868,
+      0.25934071772365586,
+      0.4450250817685024,
+      0.3748897922196708
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 12.751700000080746
+  },
+  {
+    "case": 10,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0481590074779661,
+    "min_constraint": -5.551115123125783e-17,
+    "constraints": [
+      -5.551115123125783e-17,
+      0.11765345254988441,
+      4.007878094942268,
+      0.0
+    ],
+    "v": [
+      0.34802096718403625,
+      0.2096978356578091,
+      0.4375379712241932,
+      0.3241457924575091
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.1034999988623895
+  },
+  {
+    "case": 10,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.8071000011113938
+  },
+  {
+    "case": 10,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 16,
+    "objective": 0.048159007477965615,
+    "min_constraint": -9.402201239794294e-16,
+    "constraints": [
+      -9.402201239794294e-16,
+      0.1176534014497731,
+      4.00787810667644,
+      4.163336342344337e-17
+    ],
+    "v": [
+      0.3480209672640893,
+      0.20969783180997217,
+      0.4375379610415329,
+      0.32414579284773226
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 14.644599999883212
+  },
+  {
+    "case": 10,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 17,
+    "objective": 0.04815900747796562,
+    "min_constraint": -1.700029006457271e-16,
+    "constraints": [
+      -1.700029006457271e-16,
+      0.11765340247933975,
+      4.007878105358506,
+      -3.469446951953614e-17
+    ],
+    "v": [
+      0.3480209691637024,
+      0.2096978318382841,
+      0.43753796218520646,
+      0.32414579280390393
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 26.38440000009723
+  },
+  {
+    "case": 11,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.0168000007979572
+  },
+  {
+    "case": 11,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.9299000012106262
+  },
+  {
+    "case": 11,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 6,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 6.1491000014939345
+  },
+  {
+    "case": 11,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 17,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 26.302900001610396
+  },
+  {
+    "case": 12,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0004175199132397031,
+    "min_constraint": -2.42861286636753e-17,
+    "constraints": [
+      -2.42861286636753e-17,
+      0.02006272341339399,
+      0.1554920801911077,
+      0.005901216509101321
+    ],
+    "v": [
+      0.09958796836705573,
+      0.06255002037431996,
+      0.17142660314089633,
+      0.11308820268436974
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.8565999996790197
+  },
+  {
+    "case": 12,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.7809999988239724
+  },
+  {
+    "case": 12,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 19,
+    "objective": 0.0004175199132385333,
+    "min_constraint": -1.3730336312356428e-15,
+    "constraints": [
+      -1.3730336312356428e-15,
+      0.020062658191017255,
+      0.1554917858821988,
+      0.005901211006875539
+    ],
+    "v": [
+      0.09958781933814827,
+      0.06254991191411716,
+      0.17142639905337276,
+      0.1130880216436012
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 35.40749999956461
+  },
+  {
+    "case": 12,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 57,
+    "objective": 0.0004175199132385033,
+    "min_constraint": 1.6479873021779667e-17,
+    "constraints": [
+      1.6479873021779667e-17,
+      0.020062657961050924,
+      0.15549177878809856,
+      0.005901210950159803
+    ],
+    "v": [
+      0.09958782459641739,
+      0.06254990629680492,
+      0.17142639650287994,
+      0.1130880179292799
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 99.5915999992576
+  },
+  {
+    "case": 13,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 2.7819592057978543e-05,
+    "min_constraint": -3.74049749507499e-18,
+    "constraints": [
+      -3.74049749507499e-18,
+      0.0013254800341928933,
+      0.04188448490280263,
+      0.0014972949492186847
+    ],
+    "v": [
+      0.02559641314333174,
+      0.016055530388721196,
+      0.04934005031434596,
+      0.03132962955697952
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.0091000003740191
+  },
+  {
+    "case": 13,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.9066000020538922
+  },
+  {
+    "case": 13,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 18,
+    "objective": 2.7819591608475343e-05,
+    "min_constraint": 2.958564675799996e-11,
+    "constraints": [
+      2.958564675799996e-11,
+      0.0013251803107074763,
+      0.04187956540029669,
+      0.0014971438831172593
+    ],
+    "v": [
+      0.025593579190600898,
+      0.016053674263937556,
+      0.04933479369797951,
+      0.03132609743812047
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 12.29590000002645
+  },
+  {
+    "case": 13,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 17,
+    "objective": 2.7819591659209608e-05,
+    "min_constraint": 1.3630671244491133e-11,
+    "constraints": [
+      1.3630671244491133e-11,
+      0.001325181423103123,
+      0.041879592072808294,
+      0.0014971441995694475
+    ],
+    "v": [
+      0.025593586637623445,
+      0.01605368182378938,
+      0.04933480656245172,
+      0.03132611230129318
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 17.27500000197324
+  },
+  {
+    "case": 14,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.9647999977460131
+  },
+  {
+    "case": 14,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.9151999984169379
+  },
+  {
+    "case": 14,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 4,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 3.908999999111984
+  },
+  {
+    "case": 14,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 3,
+    "objective": -6.737442321343705e-16,
+    "min_constraint": -1.5145827825570364e-15,
+    "constraints": [
+      4.026138722657223e-15,
+      4.032459428451356e-15,
+      1.9491877178567916e-15,
+      -1.5145827825570364e-15
+    ],
+    "v": [
+      2.097757507310928e-15,
+      1.4185143538934063e-15,
+      1.075257504562499e-15,
+      1.1232334506949826e-15
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.13150000126916
+  },
+  {
+    "case": 15,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.08473517014505305,
+    "min_constraint": -4.163336342344337e-17,
+    "constraints": [
+      -4.163336342344337e-17,
+      0.33804258744248317,
+      0.5245341937340142,
+      0.0009580098257561901
+    ],
+    "v": [
+      0.34544679008157936,
+      0.2916129440096141,
+      0.3580801196809249,
+      0.32111029095914506
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.0313999991922174
+  },
+  {
+    "case": 15,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.9284000007028226
+  },
+  {
+    "case": 15,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 16,
+    "objective": 0.08473517014505354,
+    "min_constraint": -4.052314039881821e-15,
+    "constraints": [
+      -4.052314039881821e-15,
+      0.33804256294003376,
+      0.5245341782207754,
+      0.0009580110149999405
+    ],
+    "v": [
+      0.3454467816774312,
+      0.29161292942241884,
+      0.35808012211030876,
+      0.32111028503213995
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 10.980099999869708
+  },
+  {
+    "case": 15,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 16,
+    "objective": 0.08473517014507813,
+    "min_constraint": -1.6005252678752413e-13,
+    "constraints": [
+      -1.6005252678752413e-13,
+      0.3380425528173129,
+      0.5245341962986694,
+      0.0009580108229993497
+    ],
+    "v": [
+      0.34544675693304366,
+      0.2916129373562416,
+      0.35808011584162247,
+      0.32111029099641153
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 15.799599997990299
+  },
+  {
+    "case": 16,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.08056744397156533,
+    "min_constraint": -1.3877787807814457e-17,
+    "constraints": [
+      -1.3877787807814457e-17,
+      0.2542833421643619,
+      0.43567734728751656,
+      0.0
+    ],
+    "v": [
+      0.3319287918602912,
+      0.230124497996436,
+      0.3699492350674199,
+      0.2866005660834225
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.893000000360189
+  },
+  {
+    "case": 16,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.7740000000922009
+  },
+  {
+    "case": 16,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 13,
+    "objective": 0.08056744397156913,
+    "min_constraint": -2.103178742274281e-14,
+    "constraints": [
+      -2.103178742274281e-14,
+      0.25428333544502435,
+      0.4356773572289395,
+      -1.474514954580286e-16
+    ],
+    "v": [
+      0.3319287855934935,
+      0.23012449780980002,
+      0.3699492303490421,
+      0.28660056901477854
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 8.870400000887457
+  },
+  {
+    "case": 16,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 12,
+    "objective": 0.08056744397161475,
+    "min_constraint": -2.6718210976994783e-13,
+    "constraints": [
+      -2.6718210976994783e-13,
+      0.2542833399904252,
+      0.4356773509621954,
+      -2.5500435096859064e-15
+    ],
+    "v": [
+      0.33192878816344423,
+      0.2301244985210105,
+      0.36994923332370294,
+      0.2866005671670451
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 18.67560000027879
+  },
+  {
+    "case": 17,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.5414999979839195
+  },
+  {
+    "case": 17,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.9678000023995992
+  },
+  {
+    "case": 17,
+    "start": "tiny_equal",
+    "success": false,
+    "message": "Inequality constraints incompatible",
+    "iterations": 6,
+    "objective": 4.890535397558166e-10,
+    "min_constraint": -3.376954711192598e-09,
+    "constraints": [
+      -3.964812656276792e-11,
+      -3.7767905629481527e-11,
+      4.935921378871968e-09,
+      -3.376954711192598e-09
+    ],
+    "v": [
+      6.5116646829197035e-09,
+      2.829927347787874e-09,
+      1.3052599407899064e-08,
+      5.676705133347748e-09
+    ],
+    "feasible_tol_1e9": false,
+    "ms": 7.970999999088235
+  },
+  {
+    "case": 17,
+    "start": "small_equal",
+    "success": false,
+    "message": "Inequality constraints incompatible",
+    "iterations": 5,
+    "objective": -7.799017528993248e-14,
+    "min_constraint": -1.786080187539081e-13,
+    "constraints": [
+      -4.286328554946633e-15,
+      -1.269085898228634e-17,
+      9.906338768041799e-13,
+      -1.786080187539081e-13
+    ],
+    "v": [
+      0.0,
+      2.0960020240677282e-13,
+      9.835415711271914e-18,
+      4.210220944493101e-13
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 4.049999999551801
+  },
+  {
+    "case": 18,
+    "start": "runtime",
+    "success": false,
+    "message": "Iteration limit reached",
+    "iterations": 500,
+    "objective": 4.064068050876678e-06,
+    "min_constraint": -2.142128137759842e-06,
+    "constraints": [
+      -2.142128137759842e-06,
+      2.142078634725141e-06,
+      0.24778363992311256,
+      0.000534685764764856
+    ],
+    "v": [
+      0.005196973538226867,
+      0.006628429794317514,
+      0.010340548234521154,
+      0.0131689446651263
+    ],
+    "feasible_tol_1e9": false,
+    "ms": 1111.5580999976373
+  },
+  {
+    "case": 18,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.153800000087358
+  },
+  {
+    "case": 18,
+    "start": "tiny_equal",
+    "success": false,
+    "message": "Positive directional derivative for linesearch",
+    "iterations": 154,
+    "objective": 4.063624207646299e-06,
+    "min_constraint": -2.0330966107158634e-06,
+    "constraints": [
+      -2.0330966107158634e-06,
+      2.0342407358143866e-06,
+      0.2504335943623347,
+      0.0005386678821659793
+    ],
+    "v": [
+      0.005237508278707204,
+      0.00669955272706926,
+      0.010419964934205718,
+      0.013309350428651499
+    ],
+    "feasible_tol_1e9": false,
+    "ms": 395.18350000071223
+  },
+  {
+    "case": 18,
+    "start": "small_equal",
+    "success": false,
+    "message": "Iteration limit reached",
+    "iterations": 500,
+    "objective": 4.063449524139766e-06,
+    "min_constraint": -1.988472415901299e-06,
+    "constraints": [
+      -1.988472415901299e-06,
+      1.8994319564653212e-06,
+      0.24475986976601805,
+      0.0005310062244800773
+    ],
+    "v": [
+      0.005159813997168449,
+      0.006547348360590104,
+      0.010266449229408545,
+      0.013008961116067318
+    ],
+    "feasible_tol_1e9": false,
+    "ms": 1444.4237999996403
+  },
+  {
+    "case": 19,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.3996000018087216
+  },
+  {
+    "case": 19,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.3159999982453883
+  },
+  {
+    "case": 19,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 11,
+    "objective": -8.372694028650614e-21,
+    "min_constraint": 1.4789173928661425e-20,
+    "constraints": [
+      6.277001837040348e-18,
+      2.54943750512757e-17,
+      7.33142577292837e-18,
+      1.4789173928661425e-20
+    ],
+    "v": [
+      2.713562375945458e-18,
+      8.673617379884035e-19,
+      6.566033557402519e-19,
+      3.944938078599615e-19
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 36.218299999745796
+  },
+  {
+    "case": 19,
+    "start": "small_equal",
+    "success": false,
+    "message": "Positive directional derivative for linesearch",
+    "iterations": 111,
+    "objective": -1.3812961741221915e-12,
+    "min_constraint": -1.9009227568331272e-10,
+    "constraints": [
+      -1.9009227568331272e-10,
+      1.546123491799238e-10,
+      1.1469904936871029e-08,
+      3.687703884772418e-12
+    ],
+    "v": [
+      9.725366373071642e-16,
+      3.0654756324050205e-10,
+      1.4447207459259228e-10,
+      6.049672134883186e-10
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 249.56050000037067
+  },
+  {
+    "case": 20,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.042200001393212
+  },
+  {
+    "case": 20,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.7611000000906643
+  },
+  {
+    "case": 20,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 8,
+    "objective": -1.895109511394211e-17,
+    "min_constraint": -4.3397986585272836e-17,
+    "constraints": [
+      2.1912243438131703e-16,
+      2.1119098355825805e-15,
+      -1.0620104540094111e-22,
+      -4.3397986585272836e-17
+    ],
+    "v": [
+      8.326672684688674e-17,
+      5.551115123125783e-17,
+      4.0356397252357616e-22,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 5.099699999846052
+  },
+  {
+    "case": 20,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 3,
+    "objective": -4.056159089987129e-14,
+    "min_constraint": -8.563064458025485e-14,
+    "constraints": [
+      2.0054961275314722e-13,
+      2.1224940854102394e-12,
+      2.7221768686191997e-12,
+      -8.563064458025485e-14
+    ],
+    "v": [
+      1.4714135696573034e-13,
+      1.283225493412609e-13,
+      1.4186500823902548e-13,
+      1.4506638620383205e-13
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.2429999989981297
+  },
+  {
+    "case": 21,
+    "start": "runtime",
+    "success": false,
+    "message": "Iteration limit reached",
+    "iterations": 500,
+    "objective": 0.006182707120137625,
+    "min_constraint": -1.1252753974932625e-09,
+    "constraints": [
+      -1.1252753974932625e-09,
+      0.003700328113725598,
+      6.051292752200998,
+      0.005528934612830678
+    ],
+    "v": [
+      0.15950650035160227,
+      0.20159067702284245,
+      0.2667517448293047,
+      0.32180444790776236
+    ],
+    "feasible_tol_1e9": false,
+    "ms": 1247.3548000016308
+  },
+  {
+    "case": 21,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.1229000010644086
+  },
+  {
+    "case": 21,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 27,
+    "objective": 0.0061827071047332195,
+    "min_constraint": 6.743704011012708e-11,
+    "constraints": [
+      6.743704011012708e-11,
+      0.003699962431422914,
+      6.051135095218538,
+      0.005528828048931952
+    ],
+    "v": [
+      0.15949602017611159,
+      0.20158357000206387,
+      0.26673772737965107,
+      0.32179596602077953
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 21.9063999975333
+  },
+  {
+    "case": 21,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 22,
+    "objective": 0.006182707101978895,
+    "min_constraint": 4.2649766205694883e-11,
+    "constraints": [
+      4.2649766205694883e-11,
+      0.003700096302277168,
+      6.051095235807078,
+      0.005529430102237255
+    ],
+    "v": [
+      0.1595033987130519,
+      0.20158192460441282,
+      0.26674759950567967,
+      0.3217940071986613
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 20.123499998589978
+  },
+  {
+    "case": 22,
+    "start": "runtime",
+    "success": false,
+    "message": "Iteration limit reached",
+    "iterations": 500,
+    "objective": 0.005017220878176366,
+    "min_constraint": -2.3517643903256044e-09,
+    "constraints": [
+      -2.3517643903256044e-09,
+      0.0028527569761006874,
+      5.593249489524616,
+      0.00293540118185596
+    ],
+    "v": [
+      0.13611926717674847,
+      0.1816880404850582,
+      0.2341754474372942,
+      0.2972746224570161
+    ],
+    "feasible_tol_1e9": false,
+    "ms": 1003.3034999978554
+  },
+  {
+    "case": 22,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.9804999972402584
+  },
+  {
+    "case": 22,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 20,
+    "objective": 0.005017220837469879,
+    "min_constraint": 1.1177510306215055e-11,
+    "constraints": [
+      1.1177510306215055e-11,
+      0.002852425278518103,
+      5.592932626641999,
+      0.0029360965222315905
+    ],
+    "v": [
+      0.13611319372141764,
+      0.1816748561768812,
+      0.2341667245424286,
+      0.29725784442144787
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 16.243699999904493
+  },
+  {
+    "case": 22,
+    "start": "small_equal",
+    "success": false,
+    "message": "Iteration limit reached",
+    "iterations": 500,
+    "objective": 0.005017220980526054,
+    "min_constraint": -3.723029878724242e-08,
+    "constraints": [
+      -3.723029878724242e-08,
+      0.0028526663768453906,
+      5.59313244014194,
+      0.0029363767037424993
+    ],
+    "v": [
+      0.13612827542817169,
+      0.18168328946055143,
+      0.23418770572186687,
+      0.2972686387976455
+    ],
+    "feasible_tol_1e9": false,
+    "ms": 948.9288000004308
+  },
+  {
+    "case": 23,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.8592000012868084
+  },
+  {
+    "case": 23,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.4187999986461364
+  },
+  {
+    "case": 23,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 16,
+    "objective": -3.177670119369537e-17,
+    "min_constraint": -7.27686457335624e-17,
+    "constraints": [
+      1.4608197692436271e-16,
+      4.22381967116516e-15,
+      0.0,
+      -7.27686457335624e-17
+    ],
+    "v": [
+      5.551115123125783e-17,
+      1.1102230246251565e-16,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 27.15119999993476
+  },
+  {
+    "case": 23,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 3,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.355700002226513
+  },
+  {
+    "case": 24,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.00018749290048901277,
+    "min_constraint": -2.6129272356900657e-17,
+    "constraints": [
+      -2.6129272356900657e-17,
+      0.0030501552870099233,
+      0.4943577962792629,
+      0.006577320499970318
+    ],
+    "v": [
+      0.0733908278492289,
+      0.031220043164561128,
+      0.13470276627213137,
+      0.060339103420456806
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.8056000006035902
+  },
+  {
+    "case": 24,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.8783000012044795
+  },
+  {
+    "case": 24,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 18,
+    "objective": 0.0001874929001485252,
+    "min_constraint": 2.3006362982226636e-11,
+    "constraints": [
+      2.3006362982226636e-11,
+      0.0030499449605269134,
+      0.49433664622367973,
+      0.00657718252722344
+    ],
+    "v": [
+      0.07338886328204301,
+      0.031218700152580804,
+      0.1346994965698628,
+      0.06033659666455179
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 14.43229999858886
+  },
+  {
+    "case": 24,
+    "start": "small_equal",
+    "success": false,
+    "message": "Iteration limit reached",
+    "iterations": 500,
+    "objective": 0.00018749290286064436,
+    "min_constraint": -2.5969159773986394e-09,
+    "constraints": [
+      -2.5969159773986394e-09,
+      0.003049957300945207,
+      0.49434882288078313,
+      0.006577265671809852
+    ],
+    "v": [
+      0.07338983450214123,
+      0.031219495476256656,
+      0.13470145287744906,
+      0.0603380420848963
+    ],
+    "feasible_tol_1e9": false,
+    "ms": 1397.8509999978996
+  },
+  {
+    "case": 25,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.0617000009224284
+  },
+  {
+    "case": 25,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.7852999988244846
+  },
+  {
+    "case": 25,
+    "start": "tiny_equal",
+    "success": false,
+    "message": "Positive directional derivative for linesearch",
+    "iterations": 61,
+    "objective": -1.2984781720892157e-13,
+    "min_constraint": -4.944729487971463e-10,
+    "constraints": [
+      -4.944729487971463e-10,
+      9.267529280897811e-11,
+      1.99730920129466e-09,
+      1.6154089220019188e-11
+    ],
+    "v": [
+      5.909601926538896e-19,
+      1.2464470788211379e-10,
+      3.757994422677515e-10,
+      2.3873471229417246e-10
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 74.59119999839459
+  },
+  {
+    "case": 25,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 114,
+    "objective": -4.2532182996882855e-10,
+    "min_constraint": -2.2457038789469035e-13,
+    "constraints": [
+      -2.2457038789469035e-13,
+      1.972863060139833e-13,
+      5.456397624128492e-06,
+      8.649735542028216e-08
+    ],
+    "v": [
+      9.381799683579398e-07,
+      3.3883014042576953e-07,
+      1.8763581706592432e-06,
+      6.776600552003385e-07
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 133.5934000017005
+  },
+  {
+    "case": 26,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.0117999991052784
+  },
+  {
+    "case": 26,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.8725000006961636
+  },
+  {
+    "case": 26,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 9,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 27.201099997910205
+  },
+  {
+    "case": 26,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 4,
+    "objective": -2.499497932083404e-14,
+    "min_constraint": -9.74537390209492e-14,
+    "constraints": [
+      -9.74537390209492e-14,
+      1.760241354459549e-14,
+      8.587839677269644e-13,
+      -5.694973479090413e-14
+    ],
+    "v": [
+      1.2068870718149794e-14,
+      4.3514839590991273e-14,
+      1.0759907142406722e-14,
+      9.812859544336302e-14
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 7.595499999297317
+  },
+  {
+    "case": 27,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.08332821745194553,
+    "min_constraint": -5.204170427930421e-17,
+    "constraints": [
+      -5.204170427930421e-17,
+      0.174156070673741,
+      3.089841813569728,
+      0.0
+    ],
+    "v": [
+      0.43294365535567936,
+      0.25606981337365753,
+      0.46068045140556185,
+      0.36570619423330414
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.602200002002064
+  },
+  {
+    "case": 27,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.9244000029866584
+  },
+  {
+    "case": 27,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 14,
+    "objective": 0.08332821745194562,
+    "min_constraint": -1.1310397063368782e-15,
+    "constraints": [
+      -1.1310397063368782e-15,
+      0.17415607135851044,
+      3.0898418113419086,
+      -1.3877787807814457e-17
+    ],
+    "v": [
+      0.4329436642124658,
+      0.25606981300461734,
+      0.46068045236011235,
+      0.36570619400818855
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 22.983599999861326
+  },
+  {
+    "case": 27,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 14,
+    "objective": 0.08332821745201806,
+    "min_constraint": -8.242850846329475e-13,
+    "constraints": [
+      -8.242850846329475e-13,
+      0.1741560909773312,
+      3.0898417929328654,
+      -1.627170620466245e-15
+    ],
+    "v": [
+      0.4329436898265874,
+      0.2560698135445455,
+      0.4606804602493607,
+      0.3657061921480468
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 12.230600001203129
+  },
+  {
+    "case": 28,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.07603916500563801,
+    "min_constraint": -5.551115123125783e-17,
+    "constraints": [
+      -5.551115123125783e-17,
+      0.1416709815906383,
+      2.734307276004921,
+      0.0
+    ],
+    "v": [
+      0.4229940293774605,
+      0.21506528899874475,
+      0.46284866126049207,
+      0.32527967737207264
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.9230000032403041
+  },
+  {
+    "case": 28,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.8276000007754192
+  },
+  {
+    "case": 28,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 12,
+    "objective": 0.07603916500563808,
+    "min_constraint": -1.807581861967833e-15,
+    "constraints": [
+      -1.807581861967833e-15,
+      0.14167096972906412,
+      2.7343072804103925,
+      6.938893903907228e-18
+    ],
+    "v": [
+      0.42299403638461996,
+      0.21506528756623472,
+      0.4628486587020155,
+      0.32527967779712813
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 8.319900000060443
+  },
+  {
+    "case": 28,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 14,
+    "objective": 0.07603916500563906,
+    "min_constraint": -1.1678158440275865e-14,
+    "constraints": [
+      -1.1678158440275865e-14,
+      0.14167096923177933,
+      2.7343072804571564,
+      -1.3183898417423734e-16
+    ],
+    "v": [
+      0.4229940372127785,
+      0.21506528748339493,
+      0.4628486586748863,
+      0.3252796778016409
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 9.84460000108811
+  },
+  {
+    "case": 29,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.812000002450077
+  },
+  {
+    "case": 29,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.1157999981369358
+  },
+  {
+    "case": 29,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 6,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 8.694900003320072
+  },
+  {
+    "case": 29,
+    "start": "small_equal",
+    "success": false,
+    "message": "Inequality constraints incompatible",
+    "iterations": 10,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 21.751600001152838
+  },
+  {
+    "case": 30,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0007784368197581156,
+    "min_constraint": -1.0408340855860843e-17,
+    "constraints": [
+      -1.0408340855860843e-17,
+      0.04776725369088598,
+      0.11051026839724071,
+      0.009658402201470634
+    ],
+    "v": [
+      0.18068276577687012,
+      0.10869558543677368,
+      0.27075418966135273,
+      0.17948935380295564
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.500099999451777
+  },
+  {
+    "case": 30,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.2081999995862134
+  },
+  {
+    "case": 30,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 19,
+    "objective": 0.0007784368197589918,
+    "min_constraint": -1.8417385672098163e-13,
+    "constraints": [
+      -1.8417385672098163e-13,
+      0.04776722257009354,
+      0.110510252414414,
+      0.009658399913927881
+    ],
+    "v": [
+      0.18068269467681092,
+      0.10869555689680485,
+      0.27075411516558046,
+      0.17948931866081555
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 30.056399999011774
+  },
+  {
+    "case": 30,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 21,
+    "objective": 0.0007784368197583567,
+    "min_constraint": -6.464273560879974e-14,
+    "constraints": [
+      -6.464273560879974e-14,
+      0.047767222077635854,
+      0.1105102456506686,
+      0.009658399968747112
+    ],
+    "v": [
+      0.18068269551992336,
+      0.10869555137195912,
+      0.27075411511236974,
+      0.17948931196778917
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 14.462400002230424
+  },
+  {
+    "case": 31,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.00021857036852373135,
+    "min_constraint": 5.637851296924623e-18,
+    "constraints": [
+      5.637851296924623e-18,
+      0.013701143337424507,
+      0.06160423183062325,
+      0.005392026942244331
+    ],
+    "v": [
+      0.09615548190242783,
+      0.05718157391281432,
+      0.1663086795934607,
+      0.10405255290604108
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.5471000006073155
+  },
+  {
+    "case": 31,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.8814000029815361
+  },
+  {
+    "case": 31,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 21,
+    "objective": 0.00021857036852068496,
+    "min_constraint": 2.374662966264651e-13,
+    "constraints": [
+      2.374662966264651e-13,
+      0.013701065940596778,
+      0.06160411086986448,
+      0.005392013599331697
+    ],
+    "v": [
+      0.0961551825643056,
+      0.057181429872504665,
+      0.16630823863530736,
+      0.10405231886619273
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 20.755899997311644
+  },
+  {
+    "case": 31,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 22,
+    "objective": 0.000218570368523486,
+    "min_constraint": -2.1394344629221962e-14,
+    "constraints": [
+      -2.1394344629221962e-14,
+      0.013701108697006754,
+      0.061604128576649646,
+      0.0053920243458261356
+    ],
+    "v": [
+      0.09615540160965454,
+      0.05718149772746317,
+      0.1663085722935086,
+      0.10405242305887301
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 36.54829999868525
+  },
+  {
+    "case": 32,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.5610999982745852
+  },
+  {
+    "case": 32,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.7716999973345082
+  },
+  {
+    "case": 32,
+    "start": "tiny_equal",
+    "success": false,
+    "message": "Inequality constraints incompatible",
+    "iterations": 3,
+    "objective": -6.954120919124855e-13,
+    "min_constraint": -2.2774787547468515e-10,
+    "constraints": [
+      -2.2774787547468515e-10,
+      -2.0572364486931355e-10,
+      1.5291771606943096e-10,
+      3.7664983037707e-12
+    ],
+    "v": [
+      1.3787247170832166e-11,
+      4.551108025142245e-17,
+      2.0066287970204488e-10,
+      2.0315219033060757e-10
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 9.54700000147568
+  },
+  {
+    "case": 32,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 3,
+    "objective": -3.808607404058767e-17,
+    "min_constraint": -8.407684635270405e-17,
+    "constraints": [
+      2.31198822945225e-16,
+      3.9120548965480726e-16,
+      -2.0935088001611552e-17,
+      -8.407684635270405e-17
+    ],
+    "v": [
+      1.8843475327188873e-16,
+      1.1415441882920485e-16,
+      7.955333440612389e-17,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 6.20849999904749
+  },
+  {
+    "case": 33,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.09078549544130898,
+    "min_constraint": 6.938893903907228e-18,
+    "constraints": [
+      6.938893903907228e-18,
+      0.23795870738168168,
+      0.22924178751063487,
+      0.007696040275284021
+    ],
+    "v": [
+      0.3488047425333912,
+      0.3033909807240499,
+      0.3537651942188597,
+      0.31830866761178445
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.072899998689536
+  },
+  {
+    "case": 33,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.9774000027391594
+  },
+  {
+    "case": 33,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 15,
+    "objective": 0.09078549544132969,
+    "min_constraint": -8.663902928418565e-14,
+    "constraints": [
+      -8.663902928418565e-14,
+      0.23795868160079262,
+      0.22924178283635116,
+      0.007696041165896327
+    ],
+    "v": [
+      0.34880473080579094,
+      0.30339095718606934,
+      0.35376519572455567,
+      0.31830866338721214
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 10.876799999095965
+  },
+  {
+    "case": 33,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 16,
+    "objective": 0.09078549544131162,
+    "min_constraint": -1.1338152638984411e-14,
+    "constraints": [
+      -1.1338152638984411e-14,
+      0.23795869166619882,
+      0.22924178492745056,
+      0.007696040763348377
+    ],
+    "v": [
+      0.34880473323393224,
+      0.3033909687111568,
+      0.3537651950621677,
+      0.3183086652800391
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 10.688400001527043
+  },
+  {
+    "case": 34,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.08896743309812993,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.23299881746109602,
+      0.2273705244988753,
+      0.003785171164086696
+    ],
+    "v": [
+      0.347923644897598,
+      0.29755807567963366,
+      0.3546605907197119,
+      0.3166934806625644
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 3.019800002221018
+  },
+  {
+    "case": 34,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.831599998899037
+  },
+  {
+    "case": 34,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 15,
+    "objective": 0.08896743309813136,
+    "min_constraint": -6.168676680573526e-15,
+    "constraints": [
+      -6.168676680573526e-15,
+      0.2329988073202393,
+      0.22737052028238663,
+      0.0037851717376632694
+    ],
+    "v": [
+      0.347923642769305,
+      0.297558064145612,
+      0.3546605927436913,
+      0.3166934770247502
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 33.34779999931925
+  },
+  {
+    "case": 34,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 14,
+    "objective": 0.08896743309813682,
+    "min_constraint": -2.849803726334699e-14,
+    "constraints": [
+      -2.849803726334699e-14,
+      0.23299880814299562,
+      0.22737052243734507,
+      0.0037851715811337856
+    ],
+    "v": [
+      0.3479236404140458,
+      0.29755806736226914,
+      0.35466059133444255,
+      0.3166934787865524
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 28.13400000013644
+  },
+  {
+    "case": 35,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.894599998398917
+  },
+  {
+    "case": 35,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.6243999998550862
+  },
+  {
+    "case": 35,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 3,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.5903999994625337
+  },
+  {
+    "case": 35,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 5,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 5.490200001077028
+  },
+  {
+    "case": 36,
+    "start": "runtime",
+    "success": false,
+    "message": "Iteration limit reached",
+    "iterations": 500,
+    "objective": 1.4251544980065907e-05,
+    "min_constraint": -5.415451738535459e-07,
+    "constraints": [
+      -5.415451738535459e-07,
+      2.9449595010502798e-05,
+      0.2167802975547987,
+      0.0018936297045643528
+    ],
+    "v": [
+      0.01847640197437821,
+      0.006650609158031364,
+      0.03625288538852213,
+      0.013212389464430593
+    ],
+    "feasible_tol_1e9": false,
+    "ms": 1502.516000000469
+  },
+  {
+    "case": 36,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.9258000027330127
+  },
+  {
+    "case": 36,
+    "start": "tiny_equal",
+    "success": false,
+    "message": "Iteration limit reached",
+    "iterations": 500,
+    "objective": 1.4251481267462304e-05,
+    "min_constraint": -1.056755997131153e-06,
+    "constraints": [
+      -1.056755997131153e-06,
+      2.7029049352100567e-05,
+      0.21625464408303133,
+      0.0018872247963129995
+    ],
+    "v": [
+      0.018410983051667707,
+      0.006634309952574981,
+      0.03612927448855419,
+      0.013180208778975558
+    ],
+    "feasible_tol_1e9": false,
+    "ms": 1013.7030000005325
+  },
+  {
+    "case": 36,
+    "start": "small_equal",
+    "success": false,
+    "message": "Iteration limit reached",
+    "iterations": 500,
+    "objective": 1.4251681215881818e-05,
+    "min_constraint": -1.8433862497177397e-06,
+    "constraints": [
+      -1.8433862497177397e-06,
+      2.8863267413266313e-05,
+      0.2166149279017217,
+      0.0018843400669518871
+    ],
+    "v": [
+      0.01838486392908396,
+      0.006645149356040361,
+      0.036076722494173374,
+      0.013201715661251398
+    ],
+    "feasible_tol_1e9": false,
+    "ms": 973.5901999993075
+  },
+  {
+    "case": 37,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.3991999985591974
+  },
+  {
+    "case": 37,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.7659999973839149
+  },
+  {
+    "case": 37,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 13,
+    "objective": -1.7138547258902903e-13,
+    "min_constraint": -3.9247273222887647e-13,
+    "constraints": [
+      0.0,
+      9.198112811941865e-12,
+      5.652627457730885e-10,
+      -3.9247273222887647e-13
+    ],
+    "v": [
+      0.0,
+      1.7313816370732165e-11,
+      0.0,
+      3.4073184395775635e-11
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 10.137299999769311
+  },
+  {
+    "case": 37,
+    "start": "small_equal",
+    "success": false,
+    "message": "Iteration limit reached",
+    "iterations": 500,
+    "objective": -8.084375227138728e-14,
+    "min_constraint": -2.0403182464213275e-11,
+    "constraints": [
+      -2.0403182464213275e-11,
+      2.055373458753459e-11,
+      3.9233038951130186e-10,
+      5.333548759473533e-13
+    ],
+    "v": [
+      5.341515929727738e-15,
+      1.24747838562109e-11,
+      1.5364077836179947e-11,
+      2.3710619640864364e-11
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1062.810499999614
+  },
+  {
+    "case": 38,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.8708999994269107
+  },
+  {
+    "case": 38,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.838399999338435
+  },
+  {
+    "case": 38,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 6,
+    "objective": -7.8799946830184e-15,
+    "min_constraint": -3.928754108617615e-13,
+    "constraints": [
+      -3.928754108617615e-13,
+      4.989174428604842e-13,
+      9.963987037640565e-15,
+      -2.350222234307206e-15
+    ],
+    "v": [
+      0.0,
+      1.592935033054267e-14,
+      2.956387466734755e-13,
+      1.7847108997318607e-15
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 3.908500002580695
+  },
+  {
+    "case": 38,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 4,
+    "objective": 0.0,
+    "min_constraint": -2.1918230300723137e-13,
+    "constraints": [
+      -2.1918230300723137e-13,
+      0.0,
+      2.1918230300723137e-13,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      1.3211978115490586e-14
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.8725000011036173
+  },
+  {
+    "case": 39,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.020290802337676685,
+    "min_constraint": -1.1449174941446927e-16,
+    "constraints": [
+      -1.1449174941446927e-16,
+      0.01601363160801145,
+      5.055102026867778,
+      0.0
+    ],
+    "v": [
+      0.41659385045741704,
+      0.18943160118153063,
+      0.47976727951228615,
+      0.3066354848615567
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.2398000000976026
+  },
+  {
+    "case": 39,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.167799997550901
+  },
+  {
+    "case": 39,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 19,
+    "objective": 0.020290802337537064,
+    "min_constraint": -6.938893903907228e-18,
+    "constraints": [
+      2.7700064464397656e-14,
+      0.016013539155317835,
+      5.055099258544451,
+      -6.938893903907228e-18
+    ],
+    "v": [
+      0.41659131881736766,
+      0.18943145307818862,
+      0.47976633788075906,
+      0.3066353142197716
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 33.97730000142474
+  },
+  {
+    "case": 39,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 22,
+    "objective": 0.020290802337517587,
+    "min_constraint": -2.5326962749261384e-16,
+    "constraints": [
+      1.9222713698585636e-12,
+      0.016013539447458227,
+      5.05509926507384,
+      -2.5326962749261384e-16
+    ],
+    "v": [
+      0.4165913257367021,
+      0.18943145341087353,
+      0.4797663401029025,
+      0.3066353146222534
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 38.43330000017886
+  },
+  {
+    "case": 40,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.01824368828368289,
+    "min_constraint": -6.938893903907228e-17,
+    "constraints": [
+      -6.938893903907228e-17,
+      0.014228940119774006,
+      4.684327279427128,
+      0.0
+    ],
+    "v": [
+      0.40837241836790167,
+      0.17190760190846766,
+      0.47790058026425597,
+      0.28427826666788214
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.336400000785943
+  },
+  {
+    "case": 40,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.0785999986401293
+  },
+  {
+    "case": 40,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 17,
+    "objective": 0.01824368828344714,
+    "min_constraint": -4.5102810375396984e-17,
+    "constraints": [
+      4.3445282094101145e-14,
+      0.014228811142413887,
+      4.684323482587843,
+      -4.5102810375396984e-17
+    ],
+    "v": [
+      0.40836925727314527,
+      0.17190741222169081,
+      0.4778993306400622,
+      0.28427803279513186
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 30.42479999930947
+  },
+  {
+    "case": 40,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 18,
+    "objective": 0.01824368828337302,
+    "min_constraint": -2.3626933742804113e-15,
+    "constraints": [
+      7.316364961790223e-12,
+      0.014228813503310239,
+      4.684323552316168,
+      -2.3626933742804113e-15
+    ],
+    "v": [
+      0.40836931471805693,
+      0.17190741571910573,
+      0.47789935359372787,
+      0.28427803709018434
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 30.14440000333707
+  },
+  {
+    "case": 41,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.9559000027365983
+  },
+  {
+    "case": 41,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.725499998225132
+  },
+  {
+    "case": 41,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 7,
+    "objective": -1.6263111460833772e-17,
+    "min_constraint": -2.926934733517195e-17,
+    "constraints": [
+      0.0,
+      4.51054823281658e-16,
+      -9.973306422588803e-18,
+      -2.926934733517195e-17
+    ],
+    "v": [
+      2.447585080897046e-16,
+      0.0,
+      1.5009826165996148e-16,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 5.437100000563078
+  },
+  {
+    "case": 41,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 14,
+    "objective": -2.7698088115399336e-14,
+    "min_constraint": -6.342862178426449e-14,
+    "constraints": [
+      -2.6561719805151384e-15,
+      0.0,
+      1.859460864725251e-12,
+      -6.342862178426449e-14
+    ],
+    "v": [
+      0.0,
+      5.5962690939687025e-14,
+      0.0,
+      1.1208549191378231e-13
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 7.932900000014342
+  },
+  {
+    "case": 42,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0006027606841861602,
+    "min_constraint": -1.3010426069826053e-18,
+    "constraints": [
+      -1.3010426069826053e-18,
+      0.01837778392790984,
+      0.3833071439881495,
+      0.016758959948388365
+    ],
+    "v": [
+      0.22740355757022548,
+      0.06713796001234015,
+      0.3405687166275111,
+      0.12403639336165133
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.409000000625383
+  },
+  {
+    "case": 42,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.6709999981685542
+  },
+  {
+    "case": 42,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 25,
+    "objective": 0.0006027606841855794,
+    "min_constraint": -5.898059818321144e-17,
+    "constraints": [
+      -5.898059818321144e-17,
+      0.01837777139497155,
+      0.3833067939779713,
+      0.016758952042859657
+    ],
+    "v": [
+      0.22740338574329627,
+      0.06713789345849899,
+      0.3405685277374734,
+      0.12403628257884917
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 47.43919999964419
+  },
+  {
+    "case": 42,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 20,
+    "objective": 0.0006027606841851141,
+    "min_constraint": -5.315322834653635e-14,
+    "constraints": [
+      -5.315322834653635e-14,
+      0.01837774183030092,
+      0.3833066557143709,
+      0.016758945906684124
+    ],
+    "v": [
+      0.22740324186014285,
+      0.06713786749885402,
+      0.34056839317429105,
+      0.12403623759953272
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 37.111300000105985
+  },
+  {
+    "case": 43,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0001246621329931317,
+    "min_constraint": -5.312590645178972e-18,
+    "constraints": [
+      -5.312590645178972e-18,
+      0.004078219046884491,
+      0.1819260199493456,
+      0.00862986092125517
+    ],
+    "v": [
+      0.10307018809818572,
+      0.03070161645663005,
+      0.18238251079887935,
+      0.05929150753973827
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 3.095000000030268
+  },
+  {
+    "case": 43,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.5801999979885295
+  },
+  {
+    "case": 43,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 65,
+    "objective": 0.00012466213298348582,
+    "min_constraint": -5.9831519079456275e-12,
+    "constraints": [
+      -5.9831519079456275e-12,
+      0.004078103836504832,
+      0.18192359414117973,
+      0.008629752229321535
+    ],
+    "v": [
+      0.10306864429563378,
+      0.0307011922700261,
+      0.18238012982148832,
+      0.059290717978388384
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 148.94149999963702
+  },
+  {
+    "case": 43,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 22,
+    "objective": 0.0001246621329688266,
+    "min_constraint": 2.6848315237693043e-14,
+    "constraints": [
+      2.6848315237693043e-14,
+      0.004078101108880674,
+      0.18192366324589826,
+      0.008629750349064847
+    ],
+    "v": [
+      0.10306862317016097,
+      0.030701203363220384,
+      0.1823800991445308,
+      0.05929073847094427
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 20.728600000438746
+  },
+  {
+    "case": 44,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.0996999990311451
+  },
+  {
+    "case": 44,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.9084000012080651
+  },
+  {
+    "case": 44,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 4,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.270099997986108
+  },
+  {
+    "case": 44,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 5,
+    "objective": -5.329377059077364e-18,
+    "min_constraint": -6.671235988736096e-17,
+    "constraints": [
+      -6.671235988736096e-17,
+      0.0,
+      1.4788571579543843e-16,
+      -1.2204273465287164e-17
+    ],
+    "v": [
+      0.0,
+      1.2401515259868618e-17,
+      0.0,
+      4.518741256011625e-17
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 3.377800003363518
+  },
+  {
+    "case": 45,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.12062086486127596,
+    "min_constraint": -6.938893903907228e-17,
+    "constraints": [
+      -6.938893903907228e-17,
+      0.16435103156375258,
+      1.3503132776818831,
+      -3.469446951953614e-18
+    ],
+    "v": [
+      0.4492667818174595,
+      0.34956058998515355,
+      0.4523383994919737,
+      0.42178044368894807
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.221599999757018
+  },
+  {
+    "case": 45,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.8041000000957865
+  },
+  {
+    "case": 45,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 13,
+    "objective": 0.12062086486128337,
+    "min_constraint": -4.8357151616329475e-14,
+    "constraints": [
+      -4.8357151616329475e-14,
+      0.16435103193477524,
+      1.350313276335859,
+      -4.163336342344337e-17
+    ],
+    "v": [
+      0.44926677918201974,
+      0.3495605903131257,
+      0.4523384001443066,
+      0.421780443290906
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 9.154100000159815
+  },
+  {
+    "case": 45,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 13,
+    "objective": 0.12062086486127725,
+    "min_constraint": -8.541778395709798e-15,
+    "constraints": [
+      -8.541778395709798e-15,
+      0.1643510306226854,
+      1.3503132774749629,
+      1.457167719820518e-16
+    ],
+    "v": [
+      0.4492667768580861,
+      0.3495605901523974,
+      0.4523383995922556,
+      0.42178044362775824
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 16.095699997094925
+  },
+  {
+    "case": 46,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.11586537238238695,
+    "min_constraint": -2.0816681711721685e-17,
+    "constraints": [
+      -2.0816681711721685e-17,
+      0.14112882903891433,
+      1.252990447306724,
+      3.469446951953614e-18
+    ],
+    "v": [
+      0.4521779821186313,
+      0.30007398969244164,
+      0.4579428804864955,
+      0.3921566258033517
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.241699999809498
+  },
+  {
+    "case": 46,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.8888000011211261
+  },
+  {
+    "case": 46,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 12,
+    "objective": 0.11586537238238684,
+    "min_constraint": -1.0408340855860843e-17,
+    "constraints": [
+      4.718447854656915e-16,
+      0.1411288243209585,
+      1.252990451004389,
+      -1.0408340855860843e-17
+    ],
+    "v": [
+      0.4521779716517006,
+      0.30007398916904643,
+      0.45794287832913316,
+      0.3921566268893961
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 8.413199997448828
+  },
+  {
+    "case": 46,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 12,
+    "objective": 0.11586537238241172,
+    "min_constraint": -1.5313444956532862e-13,
+    "constraints": [
+      -1.5313444956532862e-13,
+      0.14112882446366332,
+      1.2529904512026289,
+      -3.608224830031759e-16
+    ],
+    "v": [
+      0.4521779733736873,
+      0.3000739890704786,
+      0.4579428782137293,
+      0.3921566269476266
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 8.239599999797065
+  },
+  {
+    "case": 47,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 2.1486000005097594
+  },
+  {
+    "case": 47,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.897800000733696
+  },
+  {
+    "case": 47,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 8,
+    "objective": -3.53995666370838e-17,
+    "min_constraint": -8.236427073853738e-15,
+    "constraints": [
+      -8.236427073853738e-15,
+      3.432333506889083e-15,
+      8.516016412046801e-15,
+      -2.030816335426047e-16
+    ],
+    "v": [
+      1.3354183406510676e-15,
+      4.3608521036354474e-17,
+      8.800571736809694e-17,
+      2.603909247304744e-15
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 10.801700002048165
+  },
+  {
+    "case": 47,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 9,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 6.386799999745563
+  },
+  {
+    "case": 48,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0013852795527651749,
+    "min_constraint": -1.734723475976807e-18,
+    "constraints": [
+      -1.734723475976807e-18,
+      0.10226477256949701,
+      0.04609196776352558,
+      0.013212203268537434
+    ],
+    "v": [
+      0.29902014471357186,
+      0.19493127493216955,
+      0.3521233380715877,
+      0.26405769575203053
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.0538999995333143
+  },
+  {
+    "case": 48,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.043199998093769
+  },
+  {
+    "case": 48,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 25,
+    "objective": 0.0013852795527710304,
+    "min_constraint": -4.055349805964781e-13,
+    "constraints": [
+      -4.055349805964781e-13,
+      0.10226475514834288,
+      0.046091960439394994,
+      0.013212203787748017
+    ],
+    "v": [
+      0.29902014139493094,
+      0.19493125027456937,
+      0.3521233475904333,
+      0.26405767032376376
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 17.97689999875729
+  },
+  {
+    "case": 48,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 24,
+    "objective": 0.0013852795527652003,
+    "min_constraint": -2.3991225672759242e-15,
+    "constraints": [
+      -2.3991225672759242e-15,
+      0.1022647615332069,
+      0.04609196866720939,
+      0.01321220271437133
+    ],
+    "v": [
+      0.2990201161177839,
+      0.19493126747131398,
+      0.3521233217222421,
+      0.26405769505795507
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 16.358999997464707
+  },
+  {
+    "case": 49,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0008103596102185732,
+    "min_constraint": 6.071532165918825e-18,
+    "constraints": [
+      6.071532165918825e-18,
+      0.06409779470007884,
+      0.03664043292385502,
+      0.011114988017434825
+    ],
+    "v": [
+      0.23752140724472737,
+      0.14413041371164947,
+      0.31929548622886783,
+      0.21985310342757244
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.297099999646889
+  },
+  {
+    "case": 49,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.4383999987330753
+  },
+  {
+    "case": 49,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 27,
+    "objective": 0.0008103596102297143,
+    "min_constraint": -7.270061289088581e-13,
+    "constraints": [
+      -7.270061289088581e-13,
+      0.06409774789412653,
+      0.036640427687482775,
+      0.01111498648880705
+    ],
+    "v": [
+      0.23752132577881377,
+      0.14413038477300813,
+      0.3192954342981501,
+      0.219853070417283
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 38.45010000077309
+  },
+  {
+    "case": 49,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 31,
+    "objective": 0.0008103596102270326,
+    "min_constraint": -5.504451061622007e-13,
+    "constraints": [
+      -5.504451061622007e-13,
+      0.0640977783965625,
+      0.03664043516369718,
+      0.011114986451198652
+    ],
+    "v": [
+      0.23752135348420442,
+      0.14413040550593864,
+      0.31929544034915464,
+      0.2198531003547261
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 60.233899999730056
+  },
+  {
+    "case": 50,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.3371999993978534
+  },
+  {
+    "case": 50,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.9088000006158836
+  },
+  {
+    "case": 50,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 3,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 3.704999999172287
+  },
+  {
+    "case": 50,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 5,
+    "objective": -1.3553897161223621e-21,
+    "min_constraint": -2.3339324248890977e-14,
+    "constraints": [
+      -2.3339324248890977e-14,
+      0.0,
+      2.3339329668230065e-14,
+      -3.1038424499202094e-21
+    ],
+    "v": [
+      0.0,
+      1.0296744265060088e-20,
+      0.0,
+      8.868945273927422e-14
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 3.8755000023229513
+  },
+  {
+    "case": 51,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.09429937322719545,
+    "min_constraint": -2.0816681711721685e-17,
+    "constraints": [
+      -2.0816681711721685e-17,
+      0.16805452768709145,
+      0.06021374516297458,
+      0.012203191375825012
+    ],
+    "v": [
+      0.34912923074004454,
+      0.31293947299523756,
+      0.3503416886983913,
+      0.3172705982009569
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.0227000020677224
+  },
+  {
+    "case": 51,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.8463000012852717
+  },
+  {
+    "case": 51,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 17,
+    "objective": 0.0942993732271956,
+    "min_constraint": -3.7816971776294395e-16,
+    "constraints": [
+      -3.7816971776294395e-16,
+      0.1680545229057444,
+      0.0602137466679406,
+      0.01220319124196761
+    ],
+    "v": [
+      0.34912921943610237,
+      0.312939471350244,
+      0.35034168431743656,
+      0.3172706028136731
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 11.4294000013615
+  },
+  {
+    "case": 51,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 15,
+    "objective": 0.09429937322720465,
+    "min_constraint": -1.4727802311043092e-14,
+    "constraints": [
+      -1.4727802311043092e-14,
+      0.16805452540098445,
+      0.060213746912829894,
+      0.0122031911874207
+    ],
+    "v": [
+      0.3491292210301842,
+      0.31293947433751657,
+      0.3503416836914308,
+      0.3172706035861912
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 11.15580000259797
+  },
+  {
+    "case": 52,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.09334604508787044,
+    "min_constraint": 6.938893903907228e-18,
+    "constraints": [
+      6.938893903907228e-18,
+      0.16663617493375144,
+      0.05996768687226421,
+      0.010082480440236968
+    ],
+    "v": [
+      0.34893967886392485,
+      0.3096214456280695,
+      0.35095312519387867,
+      0.31648995933299184
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.9124999996856786
+  },
+  {
+    "case": 52,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.8944000001065433
+  },
+  {
+    "case": 52,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 18,
+    "objective": 0.0933460450879218,
+    "min_constraint": -8.157710618128533e-14,
+    "constraints": [
+      -8.157710618128533e-14,
+      0.16663616870691653,
+      0.059967688785178073,
+      0.010082480130744113
+    ],
+    "v": [
+      0.348939661364486,
+      0.3096214577372904,
+      0.3509531199543279,
+      0.3164899652791215
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 11.920400000235531
+  },
+  {
+    "case": 52,
+    "start": "small_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 16,
+    "objective": 0.09334604508787166,
+    "min_constraint": -2.067790383364354e-15,
+    "constraints": [
+      -2.067790383364354e-15,
+      0.1666361721908931,
+      0.05996768792966728,
+      0.010082480383651235
+    ],
+    "v": [
+      0.34893967199690956,
+      0.30962144244812073,
+      0.3509531219933421,
+      0.31648996254301465
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 13.444499996694503
+  },
+  {
+    "case": 53,
+    "start": "runtime",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 0.9281999991799239
+  },
+  {
+    "case": 53,
+    "start": "zero",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 1,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 1.4391000004252419
+  },
+  {
+    "case": 53,
+    "start": "tiny_equal",
+    "success": true,
+    "message": "Optimization terminated successfully",
+    "iterations": 4,
+    "objective": 0.0,
+    "min_constraint": 0.0,
+    "constraints": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "v": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 3.5591000014392193
+  },
+  {
+    "case": 53,
+    "start": "small_equal",
+    "success": false,
+    "message": "Inequality constraints incompatible",
+    "iterations": 29,
+    "objective": 2.7181522508831303e-11,
+    "min_constraint": -2.1306667943626253e-11,
+    "constraints": [
+      -2.1306667943626253e-11,
+      -1.4833225950904662e-11,
+      -1.3589619774705791e-11,
+      -1.8169485441820165e-11
+    ],
+    "v": [
+      2.5701356388247675e-10,
+      0.0,
+      5.251891301608973e-10,
+      8.096533818577973e-11
+    ],
+    "feasible_tol_1e9": true,
+    "ms": 38.529499997821404
+  }
+]
